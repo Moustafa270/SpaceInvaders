@@ -44,6 +44,39 @@ public static class MaterialFactory
         return mat;
     }
 
+    private static readonly Dictionary<string, Material> FresnelCache = new Dictionary<string, Material>();
+
+    /// <summary>
+    /// Custom fresnel-rim material (Custom/NeonFresnel): lit diffuse/specular
+    /// plus emissive rim that catches the silhouette edges. Falls back to the
+    /// standard emissive Lit material if the shader failed to compile.
+    /// </summary>
+    public static Material Fresnel(Color color, float rimPower = 1.8f, float emissionIntensity = 0.55f, float rimIntensity = 1.2f)
+    {
+        Shader shader = Shader.Find("Custom/NeonFresnel");
+        if (shader == null) return Emissive(color, emissionIntensity + 0.35f);
+
+        string key = color.ToString() + "|" + rimPower + "|" + emissionIntensity + "|" + rimIntensity;
+        if (FresnelCache.TryGetValue(key, out Material existing))
+        {
+            if (existing != null) return existing;
+            FresnelCache.Remove(key);
+        }
+
+        Material mat = new Material(shader);
+        mat.name = "Fresnel_" + color.ToString();
+        mat.SetColor("_Color", color);
+        Color rim = Color.Lerp(color, new Color(0.7f, 0.95f, 1f), 0.35f);
+        mat.SetColor("_RimColor", rim);
+        mat.SetFloat("_RimPower", rimPower);
+        mat.SetFloat("_RimIntensity", rimIntensity);
+        mat.SetFloat("_EmissionIntensity", emissionIntensity);
+        mat.SetFloat("_Smoothness", 0.4f);
+        mat.SetFloat("_Metallic", 0.15f);
+        FresnelCache[key] = mat;
+        return mat;
+    }
+
     public static Material Plain(Color color) => Emissive(color, 0.05f, 0.55f);
 
     /// <summary>Creates a primitive part (no collider — collisions are manual AABB in the XY plane).</summary>
