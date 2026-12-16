@@ -11,7 +11,18 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     public float MoveSpeed = 8f;
-    public int MaxPlayerBullets = 1; // classic rule: one bullet on screen
+    /// <summary>Current fan-volley size (1–5), raised by Weapon pickups, reset to 1 on death.</summary>
+    public int ShotLevel { get; private set; } = 1;
+    public const int MaxShotLevel = 5;
+    private const int MaxActiveBullets = 15;
+    private static readonly float[][] FanAngles =
+    {
+        new[] { 0f },
+        new[] { -7f, 7f },
+        new[] { -12f, 0f, 12f },
+        new[] { -16f, -5f, 5f, 16f },
+        new[] { -20f, -10f, 0f, 10f, 20f },
+    };
     public bool IsAlive { get; private set; }
     public bool Invulnerable { get; private set; }
     public readonly Vector2 HalfExtents = new Vector2(0.80f, 0.42f);
@@ -130,11 +141,21 @@ public class PlayerController : MonoBehaviour
 
     private void TryFire()
     {
-        if (manager.CountActiveBullets() >= MaxPlayerBullets) return;
-        Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
-        bullet.Launch(transform.position + new Vector3(0f, 0.78f, -0.1f), manager.PlayerBulletSpeed);
-        fireCooldown = 0.18f;
+        if (manager.CountActiveBullets() >= MaxActiveBullets) return;
+        float[] angles = FanAngles[Mathf.Clamp(ShotLevel, 1, MaxShotLevel) - 1];
+        Vector3 nose = transform.position + new Vector3(0f, 0.78f, -0.1f);
+        foreach (float angle in angles)
+        {
+            Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
+            bullet.Launch(nose, manager.PlayerBulletSpeed, angle);
+        }
+        fireCooldown = 0.28f;
         if (manager.Audio != null) manager.Audio.PlayPlayerShoot();
+    }
+
+    public void SetShotLevel(int level)
+    {
+        ShotLevel = Mathf.Clamp(level, 1, MaxShotLevel);
     }
 
     /// <summary>Returns true if the hit was accepted (not invulnerable).</summary>
@@ -142,6 +163,7 @@ public class PlayerController : MonoBehaviour
     {
         if (!IsAlive || Invulnerable) return false;
         IsAlive = false;
+        ShotLevel = 1;
         if (manager != null)
         {
             manager.SpawnExplosion(transform.position, new Color(1f, 0.6f, 0.2f), 1.8f);
@@ -173,6 +195,7 @@ public class PlayerController : MonoBehaviour
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
         transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
         IsAlive = true;
+        ShotLevel = 1;
         Invulnerable = false;
         if (model != null) model.gameObject.SetActive(true);
         gameObject.SetActive(true);
