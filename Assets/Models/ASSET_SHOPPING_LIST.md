@@ -49,6 +49,15 @@ primitives — they read better than models at this size.
   carrier variant prefab (`Assets/Resources/CarrierDropship.prefab`, landing
   gear hidden, scale 0.24, nose-down). Game code loads it via Resources and
   falls back to a primitive carrier model when the pack is absent (fresh clone).
+- **JackpotAssets FreeShipPack** (13 ships) — LOCAL ONLY, gitignored
+  (`Assets/JackpotAssets/`): Asset Store pack, same handling as R35 above.
+  Prepared variants in `Assets/Resources/Ships/` (demo scripts stripped,
+  materials already URP, width-normalized per role, nose-down for enemies):
+  Azurite (line/vee wings), Kestrel (vee leader/line centre), Starling
+  (sine), Lancer (dive), Hornet (dive tail), Nightjar (sweep), Sentry +
+  Bulwark (holders), Dustwing (carrier minis), Thresher (player). Capitals
+  Ironhold/Meridian/Sovereign unused (reserved as future bosses). Code falls
+  back to primitive models when the pack is absent (fresh clone).
 - **Kenney Planets 1.0** (2022, Kenney.nl) — CC0 (attribution not required,
   credited voluntarily). Used: all 10 finished planets
   (`planet00.png`–`planet09.png`, 1280×1280, transparent) copied to

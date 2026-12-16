@@ -39,6 +39,9 @@ public class PlayerController : MonoBehaviour
 
     private GameManager manager;
     private Transform model;
+    private Quaternion modelBaseRotation = Quaternion.identity;
+    private Vector3 modelBaseScale = Vector3.one;
+    private const string PlayerShipName = "Thresher";
     private Transform flame;
     private InputActionMap actionMap;
     private InputAction moveAction;
@@ -94,9 +97,33 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    /// <summary>Loads the prepared Jackpot hero ship; false if unavailable (missing local-only pack).</summary>
+    private bool TryBuildShipModel()
+    {
+        GameObject prefab = Resources.Load<GameObject>("Ships/" + PlayerShipName);
+        if (prefab == null) return false;
+        GameObject inst = Object.Instantiate(prefab);
+        MeshFilter mf = inst.GetComponentInChildren<MeshFilter>(true);
+        if (mf == null || mf.sharedMesh == null)
+        {
+            Destroy(inst);
+            return false;
+        }
+        inst.name = "Model";
+        inst.transform.SetParent(transform, false);
+        model = inst.transform;
+        return true;
+    }
+
     private void BuildModel()
     {
         if (model != null) return;
+        if (TryBuildShipModel())
+        {
+            modelBaseRotation = model.localRotation;
+            modelBaseScale = model.localScale;
+            return;
+        }
         model = MaterialFactory.Child("Model", transform);
         Material hull = MaterialFactory.Fresnel(new Color(0.25f, 0.80f, 0.92f), emissionIntensity: 0.55f);
         Material darkMetal = MaterialFactory.Plain(new Color(0.16f, 0.22f, 0.30f));
@@ -125,6 +152,8 @@ public class PlayerController : MonoBehaviour
             new Vector3(0f, -0.34f, 0f), new Vector3(0.30f, 0.45f, 0.30f),
             MaterialFactory.Emissive(new Color(1f, 0.55f, 0.15f), 2.8f), new Vector3(0f, 0f, 180f)).transform;
         model.localScale = Vector3.one * 1.25f;
+        modelBaseRotation = model.localRotation;
+        modelBaseScale = model.localScale;
     }
 
     private void Update()
@@ -149,7 +178,7 @@ public class PlayerController : MonoBehaviour
 
         banking = Mathf.Lerp(banking, inputX, Time.deltaTime * 10f);
         if (model != null)
-            model.localRotation = Quaternion.Euler(0f, banking * 16f, -banking * 9f);
+            model.localRotation = modelBaseRotation * Quaternion.Euler(0f, banking * 16f, -banking * 9f);
 
         fireCooldown -= Time.deltaTime;
         if (fireCooldown <= 0f && fireAction != null && fireAction.WasPressedThisFrame())
