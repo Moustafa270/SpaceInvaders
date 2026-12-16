@@ -27,6 +27,8 @@ public class Invader : MonoBehaviour
     public int Health = 1;
     /// <summary>Carrier only: try the Dropship R35 prefab model before primitive fallback.</summary>
     public bool UseDropshipModel;
+    /// <summary>Prepared ship prefab name under Resources/Ships (empty = primitive model).</summary>
+    public string ShipPrefabName;
     public bool IsHolding => holding;
 
     public GameManager ManagerRef;
@@ -88,21 +90,20 @@ public class Invader : MonoBehaviour
         animTimer = Random.Range(0f, 0.4f);
         secondFrame = false;
         Health = 1;
-        if (UseDropshipModel && TryBuildDropshipModel())
-        {
-            // Prep-made carrier prefab already has gameplay scale/orientation.
-        }
-        else
-        {
+        bool builtFromPrefab = false;
+        if (UseDropshipModel)
+            builtFromPrefab = TryBuildShipModel("CarrierDropship");
+        else if (!string.IsNullOrEmpty(ShipPrefabName))
+            builtFromPrefab = TryBuildShipModel("Ships/" + ShipPrefabName);
+        if (!builtFromPrefab)
             BuildModel(color);
-        }
         if (model != null) modelBaseScale = model.localScale;
     }
 
-    /// <summary>Loads the prepared Dropship R35 carrier prefab; false if unavailable (missing local-only pack assets).</summary>
-    private bool TryBuildDropshipModel()
+    /// <summary>Loads a prepared ship prefab by Resources path; false if unavailable (missing local-only pack assets).</summary>
+    private bool TryBuildShipModel(string resourcesPath)
     {
-        GameObject prefab = Resources.Load<GameObject>("CarrierDropship");
+        GameObject prefab = Resources.Load<GameObject>(resourcesPath);
         if (prefab == null) return false;
         GameObject inst = Object.Instantiate(prefab);
         MeshFilter mf = inst.GetComponentInChildren<MeshFilter>(true);

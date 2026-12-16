@@ -194,7 +194,7 @@ public class EnemyWaveDirector : MonoBehaviour
 
     private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 3 ? 300 : 10));
 
-    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, bool dropship = false)
+    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, bool dropship = false, string shipName = null)
     {
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
         GameObject go = new GameObject("Enemy_t" + type + "_" + behavior);
@@ -202,6 +202,7 @@ public class EnemyWaveDirector : MonoBehaviour
         go.transform.position = worldPos;
         Invader inv = go.AddComponent<Invader>();
         inv.UseDropshipModel = dropship;
+        inv.ShipPrefabName = shipName;
         inv.Initialize(0, 0, type, PointsForType(type), TypeColors[type]);
         inv.ManagerRef = manager;
         inv.Behavior = behavior;
@@ -230,7 +231,7 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             int type = (i == count / 2) ? 0 : 1;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
-            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f);
+            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: type == 0 ? "Kestrel" : "Azurite");
         }
     }
 
@@ -240,7 +241,7 @@ public class EnemyWaveDirector : MonoBehaviour
         centerX = Mathf.Clamp(centerX, -(manager.HalfWidth - 3.5f), manager.HalfWidth - 3.5f);
         float leaderY = manager.TopY + 0.8f;
 
-        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), 0, EnemyBehavior.Sine, 1.25f);
+        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), 0, EnemyBehavior.Sine, 1.25f, shipName: "Kestrel");
         leader.SineAmplitude = 0.35f;
         leader.SineFrequency = 0.8f;
         leader.SinePhase = 0f;
@@ -250,7 +251,7 @@ public class EnemyWaveDirector : MonoBehaviour
             for (int i = 1; i <= 2; i++)
             {
                 Vector3 pos = new Vector3(centerX + side * i * 1.05f, leaderY + i * 0.75f, 0f);
-                Invader wing = SpawnInvader(pos, 1, EnemyBehavior.Sine, 1.25f);
+                Invader wing = SpawnInvader(pos, 1, EnemyBehavior.Sine, 1.25f, shipName: "Azurite");
                 wing.SineAmplitude = 0.35f;
                 wing.SineFrequency = 0.8f;
                 wing.SinePhase = 0f;
@@ -270,7 +271,7 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             int type = (i == count / 2 || i == count / 2 - 1) ? 1 : 2;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
-            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f);
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: "Starling");
             inv.SineAmplitude = amp;
             inv.SineFrequency = 1.6f;
             inv.SinePhase = i * 0.6f;
@@ -285,7 +286,7 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             float y = manager.TopY + 0.9f + i * 1.15f;
             int type = i == 0 ? 1 : (i == count - 1 ? 0 : 2);
-            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f);
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f, shipName: type == 0 ? "Hornet" : "Lancer");
             inv.WillDive = (i == 0);
             inv.DiveTriggerY = 2.2f;
         }
@@ -300,7 +301,7 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             float spawnX = anchorX - side * i * 1.05f;
             float spawnY = y0 + i * 0.25f;
-            Invader inv = SpawnInvader(new Vector3(spawnX, spawnY, 0f), 1, EnemyBehavior.Waypoint, 1.7f);
+            Invader inv = SpawnInvader(new Vector3(spawnX, spawnY, 0f), 1, EnemyBehavior.Waypoint, 1.7f, shipName: "Nightjar");
             Vector3 mid = new Vector3(spawnX * 0.45f, 2.0f, 0f);
             Vector3 exit = new Vector3(mid.x, manager.BottomY - 2.5f, 0f);
             inv.SetWaypoints(new[] { mid, exit });
@@ -334,7 +335,7 @@ public class EnemyWaveDirector : MonoBehaviour
         for (int side = -1; side <= 1; side += 2)
         {
             Vector3 pos = new Vector3(c.x + side * 0.7f, c.y - 1.4f, 0f);
-            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f);
+            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f, shipName: "Dustwing");
             Vector3 target = manager.Player != null
                 ? manager.Player.transform.position
                 : pos + Vector3.down * 5f;
@@ -351,7 +352,7 @@ public class EnemyWaveDirector : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             float x = centerX + (i - 1) * spacing;
-            Invader inv = SpawnInvader(new Vector3(x, manager.TopY + 1.0f, 0f), types[i], EnemyBehavior.Holder, 1.45f);
+            Invader inv = SpawnInvader(new Vector3(x, manager.TopY + 1.0f, 0f), types[i], EnemyBehavior.Holder, 1.45f, shipName: types[i] == 0 ? "Bulwark" : "Sentry");
             inv.HoldY = holdYs[i];
             inv.HoldTime = Random.Range(7f, 10f);
             inv.ShootInterval = Random.Range(1.5f, 2.2f);
