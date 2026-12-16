@@ -515,7 +515,7 @@ public class EnemyWaveDirector : MonoBehaviour
                 if (manager.Audio != null) manager.Audio.PlayInvaderHit();
                 manager.AddScore(inv.Points);
 
-                bool guaranteed = inv.TypeIndex == 3; // carrier always drops
+                bool guaranteed = inv.TypeIndex == 3 || inv.TypeIndex == 4; // carrier + capital always drop
                 if (guaranteed || Random.value < PickupDropChance)
                 {
                     if (Random.value < WeaponDropShare)
