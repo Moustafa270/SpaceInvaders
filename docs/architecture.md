@@ -79,11 +79,11 @@ bomb-launch requests, collision checks).
 
 | Script | Lines | Owns | Key entry points |
 |---|---|---|---|
-| `GameManager.cs` | ~450 | Run state machine, score/lives/waves, object pools, **all hit resolution**, camera shake, pause/restart, UFO scheduling | `StartGame`, `BeginWave`, `HandleProjectile`, `CheckEnemyPlayerCollision`, `CheckPickupCollect`, `SpawnPickup`, `GetProjectile` |
-| `EnemyWaveDirector.cs` | ~530 | Wave queues, the 7 formations + carrier + capital, front-most bomb selection, drop rolls | `StartWave`, `Spawn*`, `DamageInvader`, `ExplodeInvader`, `IsWaveFinished` |
-| `PlayerController.cs` | ~340 | Rail movement + banking, input actions, weapon firing table, death/respawn | `TryFire` per-weapon `Fire*`, `Die`, `Revive`, `ResetForNewGame` |
-| `Invader.cs` | ~320 | One enemy: model build (prefab or primitive), behavior state machine, health/damage flash | `Initialize`, `TakeDamage`, `SetAnimationFrame`, `LaunchDiveAt`, `RollModel` |
-| `Projectile.cs` | ~620 | Pooled bullet/bomb: per-style motion profiles (gravity/drag/thrust/wobble) integrated inside swept substeps, shooter-velocity inheritance, spin/roll/tumble visuals, attached missile/egg particle emitters | `Launch` overloads, `HasHitInvader`/`MarkInvaderHit` |
+| `GameManager.cs` (+ `.Pools` / `.Effects` / `.Collisions` partials) | ~694 total (306 main) | Run state machine, score/lives/waves, object pools, **all hit resolution**, camera shake, pause/restart, UFO scheduling. Partials split by topic: pools & pickups, FX spawning (explosions/muzzle/trails/floating text), collisions | `StartGame`, `BeginWave`, `HandleProjectile`, `CheckEnemyPlayerCollision`, `CheckPickupCollect`, `SpawnPickup`, `GetProjectile` |
+| `EnemyWaveDirector.cs` (+ `.Formations` / `.Bosses` / `.Combat` partials) | ~652 total (275 main) | Wave queues, the 7 formations + carrier + capital, front-most bomb selection, drop rolls. Partials: squad formations, boss spawns/preload, damage & bomb-dropping | `StartWave`, `Spawn*`, `DamageInvader`, `ExplodeInvader`, `IsWaveFinished` |
+| `PlayerController.cs` (+ `.Ship` / `.Weapons` partials) | ~612 total (279 main) | Rail movement + banking, input actions, weapon firing table, death/respawn. Partials: ship model build, all six `Fire*` weapon methods | `TryFire` per-weapon `Fire*`, `Die`, `Revive`, `ResetForNewGame` |
+| `Invader.cs` (+ `.Model` partial) | ~541 total (415 main) | One enemy: model build (prefab or primitive), behavior state machine, health/damage flash. Partial: model/shield/frame building | `Initialize`, `TakeDamage`, `SetAnimationFrame`, `LaunchDiveAt`, `RollModel` |
+| `Projectile.cs` (+ `.Models` / `.Emitters` / `.Motion` partials) | ~687 total (238 main) | Pooled bullet/bomb: per-style motion profiles (gravity/drag/thrust/wobble) integrated inside swept substeps, shooter-velocity inheritance, spin/roll/tumble visuals, attached missile/egg particle emitters. Partials: style models, particle emitters, motion profiles & homing | `Launch` overloads, `HasHitInvader`/`MarkInvaderHit` |
 | `Pickup.cs` | ~110 | Falling power-up visuals/movement; collection resolved by manager | `DropFrom`, `ColorFor(WeaponType)` |
 | `MysteryUfo.cs` | ~85 | Bonus saucer flight + warble beeps | `Spawn`, `KillByBullet` |
 | `HUD.cs` | ~120 | Builds the entire UI in code (legacy `Text`), all readouts | `SetScore/SetLives/SetWeaponDisplay`, `ShowMessage` |
@@ -96,7 +96,10 @@ bomb-launch requests, collision checks).
 | `FxTextures.cs` | ~45 | Kenney sprite cache (`Resources/FX`) with white-texture fallback | `Preload`, `Get`, `GetRandom` |
 | `BeamEffect.cs` | ~70 | Sustained laser beam (halo + core LineRenderers, jittered) | `SetBeam`, `Hide` |
 | `FloatingText.cs` | ~70 | Pooled canvas `+points` score popups (world→screen projected) | `Play` |
-| `WeaponDefinition.cs` | ~35 | Weapon display names/colours single source of truth (`WeaponInfo`) | `NameFor`, `ColorFor` |
+| `WeaponDefinition.cs` | ~99 | Weapon display names/colours + per-level tuning stats single source of truth (`WeaponInfo.StatsFor`: damage/pierce/cooldown/splash/slow/DPS) | `NameFor`, `ColorFor`, `StatsFor` |
+| `Pool.cs` | ~58 | Generic list-backed `ObjectPool<T>` used by all GameManager pools (first-available-wins, create-on-overflow) | `GetOrCreate`, `FindAvailable`, `CountWhere` |
+| `GameMath.cs` | ~24 | Shared XY-plane helpers: AABB overlap test + degree rotation | `Overlaps`, `RotateDeg` |
+| `ShipModelBuilder.cs` | ~46 | Shared prefab-ship loader (validate mesh, parent as `Model`, optional session cache) for player + invaders | `TryBuild` |
 
 ## Lifecycles and the "empty in Edit mode" rule
 
@@ -114,8 +117,9 @@ Components guard their build work with `Application.isPlaying`:
   reactivation (revive/restart) always rebuilds a fresh, working input map.
 - Pools (bullets ×32 preloaded, bombs ×10, explosions ×24, muzzle puffs ×8,
   trail puffs ×32, floating texts ×12, pickups on demand)
-  are plain `List<T>` scans for an inactive instance; creation on demand is
-  the overflow path. Projectiles and pickups **deactivate**, never destroy,
+  are `ObjectPool<T>` instances (`Pool.cs`): first-available scan for an
+  inactive instance; creation on demand is the overflow path. Projectiles
+  and pickups **deactivate**, never destroy,
   when recycled; invaders are the exception (created/destroyed per spawn —
   infrequent enough that pooling them wasn't worth the complexity).
 

@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Single source of truth for weapon display names and colours.
-/// `Pickup.ColorFor` and `HUD.SetWeaponDisplay` both read from here so new
-/// weapons need exactly one new row (plus their firing code).
+/// Single source of truth for weapon display names, colours and tuning
+/// stats (<see cref="StatsFor"/>). `Pickup.ColorFor` and
+/// `HUD.SetWeaponDisplay` both read from here so new weapons need exactly
+/// one new row (plus their firing code).
 /// </summary>
 public static class WeaponInfo
 {
@@ -33,5 +34,66 @@ public static class WeaponInfo
             _ => new Color(1f, 0.6f, 0.15f),
         };
 
+    }
+
+    /// <summary>
+    /// Tuning numbers for one weapon at a given shot level: the single
+    /// place to adjust damage / cooldown / splash / slow per weapon,
+    /// instead of magic numbers scattered through PlayerController's
+    /// Fire* methods. Level-dependent values (MachineGun cooldown,
+    /// Lightning damage, NeutronLance pierce, Missiles volley size
+    /// cooldown) are computed from <c>lvl</c> here.
+    /// </summary>
+    public struct Stats
+    {
+        public int Damage;
+        public int Pierce;
+        public float Cooldown;
+        public float SplashRadius;
+        public float SlowFactor;
+        public float SlowDuration;
+        /// <summary>Damage per second for a sustained weapon (Laser only; 0 for projectile weapons).</summary>
+        public float DamagePerSecond;
+    }
+
+    public static Stats StatsFor(WeaponType weapon, int lvl)
+    {
+        switch (weapon)
+        {
+            case WeaponType.MachineGun:
+                return new Stats
+                {
+                    Damage = 1, Pierce = 0, SlowFactor = 1f,
+                    Cooldown = Mathf.Max(0.07f, 0.13f - 0.012f * (lvl - 1)),
+                };
+            case WeaponType.LightningGun:
+                return new Stats
+                {
+                    Damage = lvl + 1, Pierce = 0, SlowFactor = 1f,
+                    Cooldown = Mathf.Max(0.34f, 0.55f - 0.04f * (lvl - 1)),
+                };
+            case WeaponType.NeutronLance:
+                return new Stats
+                {
+                    Damage = 1, Pierce = lvl, SlowFactor = 0.55f, SlowDuration = 1.25f,
+                    Cooldown = 0.30f,
+                };
+            case WeaponType.Missiles:
+                return new Stats
+                {
+                    Damage = 2, Pierce = 0, SlowFactor = 1f, SplashRadius = 1.25f,
+                    Cooldown = lvl >= 3 ? 0.75f : 0.60f,
+                };
+            case WeaponType.Laser:
+                return new Stats
+                {
+                    Damage = 1, Pierce = 0, SlowFactor = 1f, DamagePerSecond = 7f,
+                };
+            default: // Blaster
+                return new Stats
+                {
+                    Damage = 1, Pierce = 0, SlowFactor = 1f, Cooldown = 0.28f,
+                };
+        }
     }
 }

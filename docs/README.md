@@ -36,7 +36,7 @@ Ironhold carrier boss and a giant Jackpot-capital mothership.
 
 | Path | What |
 |---|---|
-| `Assets/Scripts/` | All gameplay code (13 C# files, ~2,600 lines) — see [architecture.md](architecture.md) |
+| `Assets/Scripts/` | All gameplay code (33 C# files, ~5,040 lines; the large classes are split into topic partials, e.g. `GameManager.Pools.cs`, plus shared helpers `Pool.cs` / `GameMath.cs` / `ShipModelBuilder.cs`) — see [architecture.md](architecture.md) |
 | `Assets/Scenes/SampleScene.unity` | The whole game scene (roots only; most objects are built at runtime) |
 | `Assets/Settings/` | URP pipeline assets, `GameVolumeProfile`, `SpaceSky` |
 | `Assets/Resources/Planets/` | Kenney planet sprite PNGs (background) |
