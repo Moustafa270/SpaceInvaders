@@ -21,6 +21,11 @@
 
 # MCP/tool playtest screenshots (regenerated on demand)
 Assets/Screenshots/
+
+# Asset Store pack (DropShip R35) — local-only, do not redistribute.
+# Game code falls back to a primitive carrier model when absent.
+Assets/R35/
+Assets/R35.meta
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/

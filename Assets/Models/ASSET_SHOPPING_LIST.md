@@ -40,6 +40,15 @@ primitives — they read better than models at this size.
 
 ## Sourcing log
 
+- **DropShip R35 v1.0** (Asset Store product 121438) — LOCAL ONLY, gitignored
+  (`Assets/R35/`): Asset Store license does not allow redistributing the raw
+  pack in this public repo. Prep done locally: deduped FBX copies, downscaled
+  the 4 used PBR maps (Diffuse1, Normal, Metallic, Glow) from 4096²/48MB TIFF
+  to 1024² PNG (~2.5 MB total) in `Assets/R35/Textures/Small/` with the
+  author's importer settings, built a URP Lit material (`R35_URP.mat`) and a
+  carrier variant prefab (`Assets/Resources/CarrierDropship.prefab`, landing
+  gear hidden, scale 0.24, nose-down). Game code loads it via Resources and
+  falls back to a primitive carrier model when the pack is absent (fresh clone).
 - **Kenney Planets 1.0** (2022, Kenney.nl) — CC0 (attribution not required,
   credited voluntarily). Used: all 10 finished planets
   (`planet00.png`–`planet09.png`, 1280×1280, transparent) copied to
