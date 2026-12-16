@@ -14,7 +14,7 @@ public class GameManager : MonoBehaviour
 
     public StateType State { get; private set; } = StateType.Ready;
     public PlayerController Player { get; private set; }
-    public InvaderFormation Formation { get; private set; }
+    public EnemyWaveDirector Director { get; private set; }
     public MysteryUfo Ufo { get; private set; }
     public HUD Hud { get; private set; }
     public AudioManager Audio { get; private set; }
@@ -23,10 +23,12 @@ public class GameManager : MonoBehaviour
     public float EnemyBombSpeed => Mathf.Min(7.5f, 5.2f + (wave - 1) * 0.25f);
     public float PlayerStartY => -3.90f;
     public float GroundY => -4.62f;
-    public float InvasionY => -3.02f;
     public float TopY => Cam != null ? Cam.orthographicSize : 5f;
     public float BottomY => -TopY;
     public float HalfWidth => Cam != null ? Cam.orthographicSize * Cam.aspect : 8.5f;
+    public int Wave => wave;
+    /// <summary>Background scroll multiplier: cruise speed rises slightly each wave.</summary>
+    public float ScrollSpeedFactor => Mathf.Min(1.6f, 1f + (wave - 1) * 0.08f);
 
     private Camera cam;
     private Camera Cam => cam != null ? cam : (cam = Camera.main);
@@ -77,11 +79,11 @@ public class GameManager : MonoBehaviour
             GameObject go = new GameObject("Player");
             Player = go.AddComponent<PlayerController>();
         }
-        Formation = FindAnyObjectByType<InvaderFormation>();
-        if (Formation == null && Application.isPlaying)
+        Director = FindAnyObjectByType<EnemyWaveDirector>();
+        if (Director == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("InvaderFormation");
-            Formation = go.AddComponent<InvaderFormation>();
+            GameObject go = new GameObject("EnemyWaveDirector");
+            Director = go.AddComponent<EnemyWaveDirector>();
         }
         Ufo = FindAnyObjectByType<MysteryUfo>();
         if (Ufo == null && Application.isPlaying)
@@ -121,13 +123,26 @@ public class GameManager : MonoBehaviour
 
     // ---------- public helpers used by other scripts ----------
 
-    public float FormationSpacingX()
+    public void LaunchBombAt(Vector3 position)
     {
-        float maxSpan = HalfWidth * 2f * 0.86f;
-        float spacing = (maxSpan - 1.04f) / (InvaderFormation.Columns - 1);
-        // Cap narrower than the playfield so edge-to-edge crossings take a
-        // while (classic pacing ~20s per descent step at wave start).
-        return Mathf.Clamp(spacing, 0.75f, 1.08f);
+        Projectile bomb = GetProjectile(ProjectileKind.EnemyBomb);
+        bomb.Launch(position, EnemyBombSpeed);
+        if (Audio != null) Audio.PlayEnemyShoot();
+    }
+
+    /// <summary>
+    /// Enemy touched the player: the enemy explodes (no points) and the
+    /// player dies through the normal lives/respawn flow.
+    /// </summary>
+    public bool CheckEnemyPlayerCollision(Invader inv)
+    {
+        if (Player == null || !Player.IsAlive || Player.Invulnerable) return false;
+        if (inv == null || !inv.IsAlive) return false;
+        if (!Overlaps(inv.transform.position, inv.HalfExtents * 0.85f, Player.transform.position, Player.HalfExtents))
+            return false;
+        if (Director != null) Director.ExplodeInvader(inv, false);
+        Player.Die();
+        return true;
     }
 
     public float BombInterval() => Mathf.Max(0.45f, 1.15f - (wave - 1) * 0.12f);
@@ -232,11 +247,11 @@ public class GameManager : MonoBehaviour
                 return true;
             }
 
-            foreach (Invader inv in Formation.Invaders)
+            foreach (Invader inv in Director.AllInvaders)
             {
                 if (inv.IsAlive && Overlaps(pos, proj.HalfExtents, inv.transform.position, inv.HalfExtents))
                 {
-                    Formation.KillInvader(inv);
+                    Director.KillInvader(inv);
                     proj.Deactivate();
                     return true;
                 }
@@ -307,17 +322,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void ClearShieldsOverlapping(InvaderFormation formation)
+    public void ClearShieldsOverlappingInvader(Invader inv)
     {
-        foreach (Invader inv in formation.Invaders)
+        if (inv == null || !inv.IsAlive) return;
+        Vector2 half = inv.HalfExtents * 0.9f;
+        foreach (ShieldBlock block in shieldBlocks)
         {
-            if (!inv.IsAlive) continue;
-            Vector2 half = inv.HalfExtents * 0.9f;
-            foreach (ShieldBlock block in shieldBlocks)
-            {
-                if (block.IsAlive && Overlaps(inv.transform.position, half, block.transform.position, block.HalfExtents))
-                    block.DestroyBlock();
-            }
+            if (block.IsAlive && Overlaps(inv.transform.position, half, block.transform.position, block.HalfExtents))
+                block.DestroyBlock();
         }
     }
 
@@ -385,7 +397,7 @@ public class GameManager : MonoBehaviour
     private void GameOver(string reason)
     {
         State = StateType.GameOver;
-        Formation.Active = false;
+        if (Director != null) Director.Active = false;
         if (Ufo != null) Ufo.gameObject.SetActive(false);
         DeactivateAllProjectiles();
         if (Hud != null)
@@ -403,6 +415,11 @@ public class GameManager : MonoBehaviour
         extraLifeAwarded = false;
         DeactivateAllProjectiles();
         if (Ufo != null) Ufo.gameObject.SetActive(false);
+        if (Director != null)
+        {
+            Director.ClearAll();
+            Director.Active = false;
+        }
         if (Player != null)
         {
             Player.gameObject.SetActive(true);
@@ -415,22 +432,22 @@ public class GameManager : MonoBehaviour
     private IEnumerator WaveIntroRoutine(string title, string sub)
     {
         State = StateType.WaveTransition;
-        Formation.Active = false;
-        Formation.ResetFormation(wave);
+        Director.Active = false;
+        Director.StartWave(wave);
         BuildShields();
         ScheduleUfo();
         if (Hud != null) Hud.ShowMessage(title, sub);
         yield return new WaitForSeconds(1.6f);
         if (State != StateType.WaveTransition) yield break;
         if (Hud != null) Hud.ClearMessage();
-        Formation.Active = true;
+        Director.Active = true;
         State = StateType.Playing;
     }
 
     private IEnumerator WaveClearedRoutine()
     {
         State = StateType.WaveTransition;
-        Formation.Active = false;
+        Director.Active = false;
         DeactivateAllProjectiles();
         if (Ufo != null) Ufo.gameObject.SetActive(false);
         wave++;
@@ -438,13 +455,13 @@ public class GameManager : MonoBehaviour
         if (Hud != null) Hud.ShowMessage($"WAVE {wave - 1} CLEAR!", "GET READY…");
         yield return new WaitForSeconds(1.8f);
         if (State != StateType.WaveTransition) yield break;
-        Formation.ResetFormation(wave);
+        Director.StartWave(wave);
         BuildShields();
         ScheduleUfo();
         if (Player != null && Player.IsAlive)
             Player.transform.position = new Vector3(0f, PlayerStartY, 0f);
         if (Hud != null) Hud.ClearMessage();
-        Formation.Active = true;
+        Director.Active = true;
         State = StateType.Playing;
     }
 
@@ -493,14 +510,9 @@ public class GameManager : MonoBehaviour
 
         if (State != StateType.Playing) return;
 
-        if (Formation.AliveCount == 0)
+        if (Director != null && Director.IsWaveFinished)
         {
             StartCoroutine(WaveClearedRoutine());
-            return;
-        }
-        if (Formation.LowestAliveY <= InvasionY)
-        {
-            GameOver("INVADERS LANDED!");
             return;
         }
 
@@ -509,7 +521,7 @@ public class GameManager : MonoBehaviour
             ufoTimer -= Time.deltaTime;
             if (ufoTimer <= 0f)
             {
-                if (Formation.AliveCount <= 50)
+                if (Director == null || Director.AliveCount <= 50)
                 {
                     int points = UfoPoints[Random.Range(0, UfoPoints.Length)];
                     Ufo.Spawn(HalfWidth, points);
