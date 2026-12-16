@@ -195,10 +195,6 @@ public class Invader : MonoBehaviour
 
         transform.position = pos;
 
-        // Plow through shields while crossing their band.
-        if (pos.y < -1.2f && pos.y > -3.6f)
-            ManagerRef.ClearShieldsOverlappingInvader(this);
-
         // Touching the player is lethal (handled centrally: explosion + death).
         ManagerRef.CheckEnemyPlayerCollision(this);
     }

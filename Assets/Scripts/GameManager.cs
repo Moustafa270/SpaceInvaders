@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Central game director: state machine, score/lives/waves, projectile and
-/// explosion pools, shield generation, manual AABB hit resolution for the
-/// XY gameplay plane, camera shake, pause/restart.
+/// explosion pools, manual AABB hit resolution for the XY gameplay plane,
+/// camera shake, pause/restart.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -49,21 +49,9 @@ public class GameManager : MonoBehaviour
     private readonly List<Projectile> bulletPool = new List<Projectile>();
     private readonly List<Projectile> bombPool = new List<Projectile>();
     private readonly List<ExplosionEffect> explosionPool = new List<ExplosionEffect>();
-    private readonly List<ShieldBlock> shieldBlocks = new List<ShieldBlock>();
     private Transform poolRoot;
-    private Transform shieldRoot;
 
     private static readonly int[] UfoPoints = { 50, 100, 150, 200, 300 };
-    private static readonly string[] ShieldPattern =
-    {
-        "00111111100",
-        "01111111110",
-        "11111111111",
-        "11111111111",
-        "11111111111",
-        "11110001111",
-    };
-
     private void Awake()
     {
         cam = Camera.main;
@@ -109,8 +97,6 @@ public class GameManager : MonoBehaviour
     {
         poolRoot = new GameObject("Pools").transform;
         poolRoot.SetParent(transform, false);
-        shieldRoot = new GameObject("Shields").transform;
-        shieldRoot.SetParent(transform, false);
 
         for (int i = 0; i < 4; i++) GetProjectile(ProjectileKind.PlayerBullet);
         for (int i = 0; i < 8; i++) GetProjectile(ProjectileKind.EnemyBomb);
@@ -257,17 +243,6 @@ public class GameManager : MonoBehaviour
                 }
             }
 
-            foreach (ShieldBlock block in shieldBlocks)
-            {
-                if (block.IsAlive && Overlaps(pos, proj.HalfExtents, block.transform.position, block.HalfExtents))
-                {
-                    DestroyShieldAt(block);
-                    if (Audio != null) Audio.PlayShieldHit();
-                    proj.Deactivate();
-                    return true;
-                }
-            }
-
             foreach (Projectile bomb in bombPool)
             {
                 if (bomb.gameObject.activeSelf &&
@@ -290,17 +265,6 @@ public class GameManager : MonoBehaviour
                 return true;
             }
 
-            foreach (ShieldBlock block in shieldBlocks)
-            {
-                if (block.IsAlive && Overlaps(pos, proj.HalfExtents, block.transform.position, block.HalfExtents))
-                {
-                    DestroyShieldAt(block);
-                    if (Audio != null) Audio.PlayShieldHit();
-                    proj.Deactivate();
-                    return true;
-                }
-            }
-
             if (pos.y <= GroundY)
             {
                 SpawnExplosion(new Vector3(pos.x, GroundY, 0f), new Color(1f, 0.4f, 0.3f), 0.6f);
@@ -309,68 +273,6 @@ public class GameManager : MonoBehaviour
             }
         }
         return false;
-    }
-
-    private void DestroyShieldAt(ShieldBlock hit)
-    {
-        foreach (ShieldBlock block in shieldBlocks)
-        {
-            if (!block.IsAlive || block.ShieldId != hit.ShieldId) continue;
-            int dx = Mathf.Abs(block.GridX - hit.GridX);
-            int dy = Mathf.Abs(block.GridY - hit.GridY);
-            if (dx + dy <= 1) block.DestroyBlock();
-        }
-    }
-
-    public void ClearShieldsOverlappingInvader(Invader inv)
-    {
-        if (inv == null || !inv.IsAlive) return;
-        Vector2 half = inv.HalfExtents * 0.9f;
-        foreach (ShieldBlock block in shieldBlocks)
-        {
-            if (block.IsAlive && Overlaps(inv.transform.position, half, block.transform.position, block.HalfExtents))
-                block.DestroyBlock();
-        }
-    }
-
-    private void BuildShields()
-    {
-        for (int i = shieldRoot.childCount - 1; i >= 0; i--)
-            Destroy(shieldRoot.GetChild(i).gameObject);
-        shieldBlocks.Clear();
-
-        const float cell = 0.30f;
-        const float baseY = -3.15f;
-        float[] shieldXs = { -0.68f, -0.23f, 0.23f, 0.68f };
-        Material mat = MaterialFactory.Emissive(new Color(0.25f, 1f, 0.45f), 0.85f);
-
-        for (int s = 0; s < shieldXs.Length; s++)
-        {
-            float shieldX = shieldXs[s] * HalfWidth;
-            for (int row = 0; row < ShieldPattern.Length; row++)
-            {
-                int gridY = ShieldPattern.Length - 1 - row;
-                string line = ShieldPattern[row];
-                for (int col = 0; col < line.Length; col++)
-                {
-                    if (line[col] != '1') continue;
-                    GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    go.name = $"Shield{s}_{col}_{gridY}";
-                    Collider col3d = go.GetComponent<Collider>();
-                    if (col3d != null) Destroy(col3d);
-                    go.transform.SetParent(shieldRoot, false);
-                    go.transform.localPosition = new Vector3(
-                        shieldX + (col - 5) * cell, baseY + gridY * cell, 0f);
-                    go.transform.localScale = Vector3.one * 0.27f;
-                    go.GetComponent<Renderer>().sharedMaterial = mat;
-                    ShieldBlock block = go.AddComponent<ShieldBlock>();
-                    block.ShieldId = s;
-                    block.GridX = col;
-                    block.GridY = gridY;
-                    shieldBlocks.Add(block);
-                }
-            }
-        }
     }
 
     // ---------- game flow ----------
@@ -434,7 +336,6 @@ public class GameManager : MonoBehaviour
         State = StateType.WaveTransition;
         Director.Active = false;
         Director.StartWave(wave);
-        BuildShields();
         ScheduleUfo();
         if (Hud != null) Hud.ShowMessage(title, sub);
         yield return new WaitForSeconds(1.6f);
@@ -456,7 +357,6 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
         if (State != StateType.WaveTransition) yield break;
         Director.StartWave(wave);
-        BuildShields();
         ScheduleUfo();
         if (Player != null && Player.IsAlive)
             Player.transform.position = new Vector3(0f, PlayerStartY, 0f);
