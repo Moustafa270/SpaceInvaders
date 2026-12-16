@@ -27,6 +27,9 @@ public class GameManager : MonoBehaviour
     public float TopY => Cam != null ? Cam.orthographicSize : 5f;
     public float BottomY => -TopY;
     public float HalfWidth => Cam != null ? Cam.orthographicSize * Cam.aspect : 8.5f;
+    public int Wave => wave;
+    /// <summary>Background scroll multiplier: cruise speed rises slightly each wave.</summary>
+    public float ScrollSpeedFactor => Mathf.Min(1.6f, 1f + (wave - 1) * 0.08f);
 
     private Camera cam;
     private Camera Cam => cam != null ? cam : (cam = Camera.main);
