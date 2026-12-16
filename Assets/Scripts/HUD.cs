@@ -114,7 +114,7 @@ public class HUD : MonoBehaviour
     {
         if (shotText == null) return;
         string weaponName = weapon == WeaponType.Pulse ? "PULSE"
-            : weapon == WeaponType.Heavy ? "HEAVY"
+            : weapon == WeaponType.Lightning ? "LIGHTNING"
             : weapon == WeaponType.Pierce ? "PIERCE"
             : "BLASTER";
         shotText.text = weaponName + " ×" + Mathf.Clamp(level, 1, 5);
