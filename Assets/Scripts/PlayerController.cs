@@ -2,6 +2,14 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public enum WeaponType
+{
+    Blaster,
+    Pulse,
+    Heavy,
+    Pierce
+}
+
 /// <summary>
 /// Player cannon: New Input System movement (WASD/arrows/gamepad stick) and
 /// fire (Space / gamepad button / mouse). Coins the classic half-extents used
@@ -13,6 +21,8 @@ public class PlayerController : MonoBehaviour
     public float MoveSpeed = 8f;
     /// <summary>Current fan-volley size (1–5), raised by Weapon pickups, reset to 1 on death.</summary>
     public int ShotLevel { get; private set; } = 1;
+    /// <summary>Current weapon; death keeps the type but resets ShotLevel to 1.</summary>
+    public WeaponType CurrentWeapon { get; private set; } = WeaponType.Blaster;
     public const int MaxShotLevel = 5;
     private const int MaxActiveBullets = 15;
     private static readonly float[][] FanAngles =
@@ -142,8 +152,20 @@ public class PlayerController : MonoBehaviour
     private void TryFire()
     {
         if (manager.CountActiveBullets() >= MaxActiveBullets) return;
-        float[] angles = FanAngles[Mathf.Clamp(ShotLevel, 1, MaxShotLevel) - 1];
         Vector3 nose = transform.position + new Vector3(0f, 0.78f, -0.1f);
+        int lvl = Mathf.Clamp(ShotLevel, 1, MaxShotLevel);
+        switch (CurrentWeapon)
+        {
+            case WeaponType.Pulse: FirePulse(nose, lvl); break;
+            case WeaponType.Heavy: FireHeavy(nose, lvl); break;
+            case WeaponType.Pierce: FirePierce(nose, lvl); break;
+            default: FireBlaster(nose, lvl); break;
+        }
+    }
+
+    private void FireBlaster(Vector3 nose, int lvl)
+    {
+        float[] angles = FanAngles[lvl - 1];
         foreach (float angle in angles)
         {
             Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
@@ -151,6 +173,50 @@ public class PlayerController : MonoBehaviour
         }
         fireCooldown = 0.28f;
         if (manager.Audio != null) manager.Audio.PlayPlayerShoot();
+    }
+
+    private void FirePulse(Vector3 nose, int lvl)
+    {
+        float speed = manager.PlayerBulletSpeed + 2f;
+        float[] offsets = lvl <= 1 ? new[] { 0f }
+            : lvl <= 3 ? new[] { -0.18f, 0.18f }
+            : new[] { -0.24f, 0f, 0.24f };
+        foreach (float offset in offsets)
+            LaunchBullet(nose + new Vector3(offset, 0f, 0f), Vector2.up * speed,
+                Vector3.one * 0.85f, 0.85f, 1, 0);
+        fireCooldown = Mathf.Max(0.07f, 0.13f - 0.012f * (lvl - 1));
+        if (manager.Audio != null) manager.Audio.PlayPulseShoot();
+    }
+
+    private void FireHeavy(Vector3 nose, int lvl)
+    {
+        int damage = lvl + 1;
+        float scale = 1.6f + 0.3f * (lvl - 1);
+        float[] offsets = lvl >= 4 ? new[] { -0.3f, 0.3f } : new[] { 0f };
+        foreach (float offset in offsets)
+            LaunchBullet(nose + new Vector3(offset, 0f, 0f), Vector2.up * 10f,
+                Vector3.one * scale, scale, damage, 0);
+        fireCooldown = Mathf.Max(0.38f, 0.55f - 0.03f * (lvl - 1));
+        if (manager.Audio != null) manager.Audio.PlayHeavyShoot();
+    }
+
+    private void FirePierce(Vector3 nose, int lvl)
+    {
+        LaunchBullet(nose, Vector2.up * 16f, new Vector3(0.7f, 1.6f, 0.7f), 0.85f, 1, lvl);
+        fireCooldown = 0.3f;
+        if (manager.Audio != null) manager.Audio.PlayPulseShoot();
+    }
+
+    private void LaunchBullet(Vector3 pos, Vector2 velocity, Vector3 modelScale,
+        float extentsScale, int damage, int pierce)
+    {
+        Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
+        bullet.Launch(pos, velocity, modelScale, extentsScale, damage, pierce);
+    }
+
+    public void SetWeapon(WeaponType weapon)
+    {
+        CurrentWeapon = weapon;
     }
 
     public void SetShotLevel(int level)
@@ -196,6 +262,7 @@ public class PlayerController : MonoBehaviour
         transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
         IsAlive = true;
         ShotLevel = 1;
+        CurrentWeapon = WeaponType.Blaster;
         Invulnerable = false;
         if (model != null) model.gameObject.SetActive(true);
         gameObject.SetActive(true);

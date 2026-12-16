@@ -15,7 +15,20 @@ public enum PickupType
 public class Pickup : MonoBehaviour
 {
     public PickupType Type;
+    /// <summary>Which weapon this pickup grants (valid when Type == Weapon).</summary>
+    public WeaponType Weapon;
     public bool IsActivePickup => gameObject.activeSelf;
+
+    public static Color ColorFor(WeaponType weapon)
+    {
+        switch (weapon)
+        {
+            case WeaponType.Pulse: return new Color(0.3f, 0.85f, 1f);
+            case WeaponType.Heavy: return new Color(1f, 0.35f, 0.2f);
+            case WeaponType.Pierce: return new Color(0.75f, 0.4f, 1f);
+            default: return new Color(1f, 0.6f, 0.15f);
+        }
+    }
     public readonly Vector2 HalfExtents = new Vector2(0.35f, 0.35f);
 
     private GameManager manager;
@@ -23,10 +36,11 @@ public class Pickup : MonoBehaviour
     private float age;
     private float baseX;
 
-    public void Initialize(GameManager gameManager, PickupType type)
+    public void Initialize(GameManager gameManager, PickupType type, WeaponType weapon = WeaponType.Blaster)
     {
         manager = gameManager;
         Type = type;
+        Weapon = weapon;
         BuildModel();
         gameObject.SetActive(false);
     }
@@ -48,14 +62,14 @@ public class Pickup : MonoBehaviour
         }
         else
         {
-            Material orange = MaterialFactory.Emissive(new Color(1f, 0.6f, 0.15f), 2f);
+            Material weaponMat = MaterialFactory.Emissive(ColorFor(Weapon), 2f);
             Material coreMat = MaterialFactory.Emissive(new Color(1f, 0.95f, 0.6f), 3f);
             MaterialFactory.Part(PrimitiveType.Cube, "ChevronL", model, new Vector3(-0.20f, 0.05f, 0f),
-                new Vector3(0.14f, 0.5f, 0.14f), orange, new Vector3(0f, 0f, -35f));
+                new Vector3(0.14f, 0.5f, 0.14f), weaponMat, new Vector3(0f, 0f, -35f));
             MaterialFactory.Part(PrimitiveType.Cube, "ChevronR", model, new Vector3(0.20f, 0.05f, 0f),
-                new Vector3(0.14f, 0.5f, 0.14f), orange, new Vector3(0f, 0f, 35f));
+                new Vector3(0.14f, 0.5f, 0.14f), weaponMat, new Vector3(0f, 0f, 35f));
             MaterialFactory.Part(PrimitiveType.Cylinder, "Barrel", model, new Vector3(0f, 0.02f, 0f),
-                new Vector3(0.09f, 0.42f, 0.09f), orange);
+                new Vector3(0.09f, 0.42f, 0.09f), weaponMat);
             MaterialFactory.Part(PrimitiveType.Sphere, "Core", model, new Vector3(0f, 0.16f, -0.08f),
                 Vector3.one * 0.16f, coreMat);
         }

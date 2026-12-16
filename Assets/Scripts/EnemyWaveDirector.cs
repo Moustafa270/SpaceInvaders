@@ -385,12 +385,12 @@ public class EnemyWaveDirector : MonoBehaviour
     }
 
     /// <summary>Applies one bullet hit. Returns true if the invader died.</summary>
-    public bool DamageInvader(Invader inv, Vector3 hitPos)
+    public bool DamageInvader(Invader inv, Vector3 hitPos, int damage = 1)
     {
         if (inv == null || !inv.IsAlive) return true;
         bool wasCarrier = inv.TypeIndex == 3;
         Vector3 center = inv.transform.position;
-        bool died = inv.TakeDamage(hitPos);
+        bool died = inv.TakeDamage(hitPos, damage);
         if (!died) return false;
 
         ExplodeInvader(inv, true);
@@ -421,8 +421,16 @@ public class EnemyWaveDirector : MonoBehaviour
                 bool guaranteed = inv.TypeIndex == 3; // carrier always drops
                 if (guaranteed || Random.value < 0.10f)
                 {
-                    PickupType dropType = Random.value < 0.6f ? PickupType.Weapon : PickupType.Life;
-                    manager.SpawnPickup(inv.transform.position, dropType);
+                    if (Random.value < 0.6f)
+                    {
+                        WeaponType[] weaponPool = { WeaponType.Pulse, WeaponType.Heavy, WeaponType.Pierce };
+                        WeaponType dropWeapon = weaponPool[Random.Range(0, weaponPool.Length)];
+                        manager.SpawnPickup(inv.transform.position, PickupType.Weapon, dropWeapon);
+                    }
+                    else
+                    {
+                        manager.SpawnPickup(inv.transform.position, PickupType.Life);
+                    }
                 }
             }
             else if (manager.Audio != null)
