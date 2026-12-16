@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    public enum StateType { Ready, Playing, WaveTransition, GameOver }
+    public enum StateType { Ready, Playing, GameOver }
 
     public StateType State { get; private set; } = StateType.Ready;
     public PlayerController Player { get; private set; }
@@ -43,6 +43,7 @@ public class GameManager : MonoBehaviour
     private const string HighScoreKey = "SpaceInvadersHighScore";
 
     private bool isPaused;
+    private int bannerSeq;
     private float trauma;
     private float ufoTimer = 20f;
 
@@ -400,41 +401,29 @@ public class GameManager : MonoBehaviour
         }
         if (Player != null) Player.ResetForNewGame();
         UpdateHud();
-        StartCoroutine(WaveIntroRoutine("WAVE 1", "DEFEND EARTH!"));
+        BeginWave("WAVE 1", "DEFEND EARTH!");
     }
 
-    private IEnumerator WaveIntroRoutine(string title, string sub)
+    /// <summary>
+    /// Starts a wave instantly (no transition pause): the banner is cosmetic
+    /// and fades on its own while play continues.
+    /// </summary>
+    private void BeginWave(string bannerMain, string bannerSub)
     {
-        State = StateType.WaveTransition;
-        Director.Active = false;
-        Director.StartWave(wave);
-        ScheduleUfo();
-        if (Hud != null) Hud.ShowMessage(title, sub);
-        yield return new WaitForSeconds(1.6f);
-        if (State != StateType.WaveTransition) yield break;
-        if (Hud != null) Hud.ClearMessage();
-        Director.Active = true;
-        State = StateType.Playing;
-    }
-
-    private IEnumerator WaveClearedRoutine()
-    {
-        State = StateType.WaveTransition;
-        Director.Active = false;
-        DeactivateAllProjectiles();
-        if (Ufo != null) Ufo.gameObject.SetActive(false);
-        wave++;
-        UpdateHud();
-        if (Hud != null) Hud.ShowMessage($"WAVE {wave - 1} CLEAR!", "GET READY…");
-        yield return new WaitForSeconds(1.8f);
-        if (State != StateType.WaveTransition) yield break;
         Director.StartWave(wave);
         ScheduleUfo();
         if (Player != null && Player.IsAlive)
             Player.transform.position = new Vector3(0f, PlayerStartY, 0f);
-        if (Hud != null) Hud.ClearMessage();
         Director.Active = true;
         State = StateType.Playing;
+        if (Hud != null) Hud.ShowMessage(bannerMain, bannerSub);
+        StartCoroutine(BannerFadeRoutine(++bannerSeq));
+    }
+
+    private IEnumerator BannerFadeRoutine(int seq)
+    {
+        yield return new WaitForSeconds(1.4f);
+        if (seq == bannerSeq && Hud != null) Hud.ClearMessage();
     }
 
     private void UpdateHud()
@@ -450,7 +439,7 @@ public class GameManager : MonoBehaviour
 
     private void TogglePause()
     {
-        if (State != StateType.Playing && State != StateType.WaveTransition) return;
+        if (State != StateType.Playing) return;
         isPaused = !isPaused;
         Time.timeScale = isPaused ? 0f : 1f;
         if (Hud != null)
@@ -486,7 +475,12 @@ public class GameManager : MonoBehaviour
 
         if (Director != null && Director.IsWaveFinished)
         {
-            StartCoroutine(WaveClearedRoutine());
+            Director.Active = false;
+            DeactivateAllProjectiles();
+            if (Ufo != null) Ufo.gameObject.SetActive(false);
+            wave++;
+            UpdateHud();
+            BeginWave($"WAVE {wave}", "GET READY…");
             return;
         }
 
