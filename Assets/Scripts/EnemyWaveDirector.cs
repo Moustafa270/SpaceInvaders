@@ -40,6 +40,9 @@ public class EnemyWaveDirector : MonoBehaviour
     private float capitalBombTimer;
     private float capitalSmokeTimer;
     private int capitalMaxHealth;
+    private GameObject capitalPrefab;
+    private Material[] capitalMats;
+    private bool capitalWarmed;
     private static readonly string[] CapitalColors = { "Red", "Grey", "Green", "Yellow" };
 
     /// <summary>Per-kill pickup drop chance (carrier always drops).</summary>
@@ -50,6 +53,32 @@ public class EnemyWaveDirector : MonoBehaviour
     private void Awake()
     {
         manager = FindAnyObjectByType<GameManager>();
+        PreloadCapitalAssets();
+    }
+
+    /// <summary>Loads corvette prefab + colour materials once at startup so spawns never hitch on disk loads.</summary>
+    private void PreloadCapitalAssets()
+    {
+        capitalPrefab = Resources.Load<GameObject>("Ships/F3Corvette");
+        capitalMats = new Material[CapitalColors.Length];
+        for (int i = 0; i < CapitalColors.Length; i++)
+            capitalMats[i] = Resources.Load<Material>("Ships/Materials/F3_" + CapitalColors[i] + "_URP");
+    }
+
+    /// <summary>Forces mesh upload + shader variant compilation during the wave intro, offscreen.</summary>
+    private System.Collections.IEnumerator WarmupCapital()
+    {
+        if (capitalPrefab == null) yield break;
+        GameObject warm = Instantiate(capitalPrefab);
+        warm.transform.position = new Vector3(0f, -4.5f, 5f);
+        Renderer[] rends = warm.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < capitalMats.Length; i++)
+        {
+            if (capitalMats[i] != null)
+                foreach (Renderer rend in rends) rend.sharedMaterial = capitalMats[i];
+            yield return null;
+        }
+        Destroy(warm);
     }
 
     private float SpeedScale => Mathf.Min(1.5f, 1f + (wave - 1) * 0.07f);
@@ -66,6 +95,11 @@ public class EnemyWaveDirector : MonoBehaviour
         carrierSpawnedThisWave = false;
         carrierMiniTimer = 5f;
         if (wave == 1) capitalTimer = 30f;
+        if (wave == 1 && !capitalWarmed)
+        {
+            capitalWarmed = true;
+            StartCoroutine(WarmupCapital());
+        }
     }
 
     public void ClearAll()
@@ -366,8 +400,9 @@ public class EnemyWaveDirector : MonoBehaviour
         capitalMaxHealth = inv.Health;
         inv.HalfExtents = new Vector2(2.0f, 1.2f);
 
-        string colorName = CapitalColors[Random.Range(0, CapitalColors.Length)];
-        Material mat = Resources.Load<Material>("Ships/Materials/F3_" + colorName + "_URP");
+        int colorIndex = Random.Range(0, CapitalColors.Length);
+        Material mat = capitalMats != null && colorIndex < capitalMats.Length ? capitalMats[colorIndex] : null;
+        if (mat == null) mat = Resources.Load<Material>("Ships/Materials/F3_" + CapitalColors[colorIndex] + "_URP");
         if (mat != null)
         {
             foreach (Renderer rend in inv.GetComponentsInChildren<Renderer>(true))

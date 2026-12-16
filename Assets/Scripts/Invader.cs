@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum EnemyBehavior
@@ -30,6 +31,10 @@ public class Invader : MonoBehaviour
     /// <summary>Prepared ship prefab name under Resources/Ships (empty = primitive model).</summary>
     public string ShipPrefabName;
     public bool IsHolding => holding;
+
+    // Session cache so ship prefabs are Resources.Load-ed once, not per spawn
+    // (per-spawn loads caused visible hitches in the editor).
+    private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>();
 
     public GameManager ManagerRef;
     public EnemyBehavior Behavior = EnemyBehavior.Descend;
@@ -115,8 +120,12 @@ public class Invader : MonoBehaviour
     /// <summary>Loads a prepared ship prefab by Resources path; false if unavailable (missing local-only pack assets).</summary>
     private bool TryBuildShipModel(string resourcesPath)
     {
-        GameObject prefab = Resources.Load<GameObject>(resourcesPath);
-        if (prefab == null) return false;
+        if (!PrefabCache.TryGetValue(resourcesPath, out GameObject prefab) || prefab == null)
+        {
+            prefab = Resources.Load<GameObject>(resourcesPath);
+            if (prefab == null) return false;
+            PrefabCache[resourcesPath] = prefab;
+        }
         GameObject inst = Object.Instantiate(prefab);
         MeshFilter mf = inst.GetComponentInChildren<MeshFilter>(true);
         if (mf == null || mf.sharedMesh == null)
