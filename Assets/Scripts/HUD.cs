@@ -110,9 +110,15 @@ public class HUD : MonoBehaviour
         if (livesText != null) livesText.text = "LIVES " + Mathf.Max(0, lives);
     }
 
-    public void SetShotLevel(int level)
+    public void SetWeaponDisplay(WeaponType weapon, int level)
     {
-        if (shotText != null) shotText.text = "SHOT ×" + Mathf.Clamp(level, 1, 5);
+        if (shotText == null) return;
+        string weaponName = weapon == WeaponType.Pulse ? "PULSE"
+            : weapon == WeaponType.Heavy ? "HEAVY"
+            : weapon == WeaponType.Pierce ? "PIERCE"
+            : "BLASTER";
+        shotText.text = weaponName + " ×" + Mathf.Clamp(level, 1, 5);
+        shotText.color = Color.Lerp(Pickup.ColorFor(weapon), Color.white, 0.25f);
     }
 
     public void ShowMessage(string main, string sub)

@@ -137,6 +137,8 @@ public class AudioManager : MonoBehaviour
     public void PlayUfoBeep(bool high) => Play(ufoBeepClips[high ? 1 : 0], 0.4f);
     public void PlayPickupLife() => Play(pickupLifeClip, 0.85f);
     public void PlayPickupWeapon() => Play(pickupWeaponClip, 0.85f);
+    public void PlayPulseShoot() => Play(playerShootClip, 0.5f, 1.35f);
+    public void PlayHeavyShoot() => Play(explosionClip, 0.55f, 0.7f);
     public void PlayExtraLife()
     {
         Play(ufoBeepClips[1], 0.7f);

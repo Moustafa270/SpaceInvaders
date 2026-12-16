@@ -17,6 +17,14 @@ public class Projectile : MonoBehaviour
     public float Speed = 13f;
     public Vector2 Velocity;
     public Vector2 HalfExtents;
+    public int Damage = 1;
+    /// <summary>Enemies this projectile can pass through (0 = despawn on first hit).</summary>
+    public int PierceRemaining;
+
+    private Vector2 baseHalfExtents;
+    private Vector3 baseModelScale = Vector3.one;
+    private readonly System.Collections.Generic.List<Invader> pierceHitSet =
+        new System.Collections.Generic.List<Invader>();
     public bool IsActive => gameObject.activeSelf;
 
     private GameManager manager;
@@ -29,6 +37,7 @@ public class Projectile : MonoBehaviour
         HalfExtents = kind == ProjectileKind.PlayerBullet
             ? new Vector2(0.07f, 0.34f)
             : new Vector2(0.16f, 0.18f);
+        baseHalfExtents = HalfExtents;
         BuildModel();
         gameObject.SetActive(false);
     }
@@ -61,32 +70,55 @@ public class Projectile : MonoBehaviour
 
     public void Launch(Vector3 position, float speed)
     {
-        transform.position = position;
-        Speed = speed;
-        Velocity = Kind == ProjectileKind.PlayerBullet
+        Vector2 vel = Kind == ProjectileKind.PlayerBullet
             ? Vector2.up * speed
             : Vector2.down * speed;
-        ResetModelPose();
-        gameObject.SetActive(true);
+        LaunchCore(position, vel, Vector3.one, 1f, 1, 0);
     }
 
     /// <summary>Player bullet launch at an angle (degrees from vertical); all fan bullets spawn at the same centre point.</summary>
     public void Launch(Vector3 position, float speed, float angleDeg)
     {
-        transform.position = position;
-        Speed = speed;
         float rad = angleDeg * Mathf.Deg2Rad;
-        Velocity = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)) * speed;
-        ResetModelPose();
+        Vector2 vel = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)) * speed;
+        LaunchCore(position, vel, Vector3.one, 1f, 1, 0);
         if (model != null) model.localRotation = Quaternion.Euler(0f, 0f, -angleDeg);
+    }
+
+    /// <summary>General launch for weapon variants (damage / pierce / scaled shells).</summary>
+    public void Launch(Vector3 position, Vector2 velocity, Vector3 modelScale,
+        float extentsScale, int damage, int pierce)
+    {
+        LaunchCore(position, velocity, modelScale, extentsScale, damage, pierce);
+    }
+
+    private void LaunchCore(Vector3 position, Vector2 velocity, Vector3 modelScale,
+        float extentsScale, int damage, int pierce)
+    {
+        transform.position = position;
+        Speed = velocity.magnitude;
+        Velocity = velocity;
+        Damage = Mathf.Max(1, damage);
+        PierceRemaining = Mathf.Max(0, pierce);
+        pierceHitSet.Clear();
+        baseModelScale = modelScale;
+        HalfExtents = baseHalfExtents * extentsScale;
+        ResetModelPose();
         gameObject.SetActive(true);
+    }
+
+    public bool HasHitInvader(Invader inv) => pierceHitSet.Contains(inv);
+
+    public void MarkInvaderHit(Invader inv)
+    {
+        if (!pierceHitSet.Contains(inv)) pierceHitSet.Add(inv);
     }
 
     private void ResetModelPose()
     {
         if (model == null) return;
         model.localRotation = Quaternion.identity;
-        model.localScale = Vector3.one;
+        model.localScale = baseModelScale;
     }
 
     public void Deactivate()
@@ -103,7 +135,7 @@ public class Projectile : MonoBehaviour
         {
             model.Rotate(0f, 0f, 260f * Time.deltaTime);
             float pulse = 1f + Mathf.Sin(Time.time * 14f) * 0.12f;
-            model.localScale = Vector3.one * pulse;
+            model.localScale = baseModelScale * pulse;
         }
 
         Vector2 vel = Velocity;

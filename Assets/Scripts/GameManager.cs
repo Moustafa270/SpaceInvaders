@@ -199,20 +199,21 @@ public class GameManager : MonoBehaviour
         return proj;
     }
 
-    public void SpawnPickup(Vector3 position, PickupType type)
+    public void SpawnPickup(Vector3 position, PickupType type, WeaponType weapon = WeaponType.Blaster)
     {
         foreach (Pickup pickup in pickupPool)
         {
-            if (!pickup.gameObject.activeSelf && pickup.Type == type)
+            if (!pickup.gameObject.activeSelf && pickup.Type == type &&
+                (type != PickupType.Weapon || pickup.Weapon == weapon))
             {
                 pickup.DropFrom(position);
                 return;
             }
         }
-        GameObject go = new GameObject("Pickup_" + type);
+        GameObject go = new GameObject("Pickup_" + type + "_" + weapon);
         go.transform.SetParent(poolRoot, false);
         Pickup created = go.AddComponent<Pickup>();
-        created.Initialize(this, type);
+        created.Initialize(this, type, weapon);
         pickupPool.Add(created);
         created.DropFrom(position);
     }
@@ -225,29 +226,37 @@ public class GameManager : MonoBehaviour
         if (!Overlaps(pickup.transform.position, pickup.HalfExtents, Player.transform.position, Player.HalfExtents))
             return false;
 
-        ApplyPickup(pickup.Type, pickup.transform.position);
+        ApplyPickup(pickup);
         pickup.Deactivate();
         return true;
     }
 
-    private void ApplyPickup(PickupType type, Vector3 position)
+    private void ApplyPickup(Pickup pickup)
     {
-        if (type == PickupType.Life)
+        Vector3 position = pickup.transform.position;
+        if (pickup.Type == PickupType.Life)
         {
             lives++;
             SpawnExplosion(position, new Color(0.3f, 1f, 0.45f), 0.9f);
             if (Audio != null) Audio.PlayPickupLife();
         }
-        else if (Player != null && Player.ShotLevel < PlayerController.MaxShotLevel)
+        else if (Player != null && Player.CurrentWeapon == pickup.Weapon &&
+                 Player.ShotLevel < PlayerController.MaxShotLevel)
         {
             Player.SetShotLevel(Player.ShotLevel + 1);
-            SpawnExplosion(position, new Color(1f, 0.6f, 0.15f), 0.9f);
+            SpawnExplosion(position, Pickup.ColorFor(pickup.Weapon), 0.9f);
             if (Audio != null) Audio.PlayPickupWeapon();
         }
-        else
+        else if (Player != null && Player.CurrentWeapon == pickup.Weapon)
         {
             AddScore(200);
             SpawnExplosion(position, new Color(1f, 0.85f, 0.3f), 0.9f);
+            if (Audio != null) Audio.PlayPickupWeapon();
+        }
+        else if (Player != null)
+        {
+            Player.SetWeapon(pickup.Weapon);
+            SpawnExplosion(position, Pickup.ColorFor(pickup.Weapon), 0.9f);
             if (Audio != null) Audio.PlayPickupWeapon();
         }
         UpdateHud();
@@ -290,12 +299,24 @@ public class GameManager : MonoBehaviour
 
             foreach (Invader inv in Director.AllInvaders)
             {
-                if (inv.IsAlive && Overlaps(pos, proj.HalfExtents, inv.transform.position, inv.HalfExtents))
+                if (!inv.IsAlive || !Overlaps(pos, proj.HalfExtents, inv.transform.position, inv.HalfExtents))
+                    continue;
+                if (proj.PierceRemaining > 0)
                 {
-                    Director.DamageInvader(inv, pos);
-                    proj.Deactivate();
-                    return true;
+                    if (proj.HasHitInvader(inv)) continue;
+                    Director.DamageInvader(inv, pos, proj.Damage);
+                    proj.MarkInvaderHit(inv);
+                    proj.PierceRemaining--;
+                    if (proj.PierceRemaining <= 0)
+                    {
+                        proj.Deactivate();
+                        return true;
+                    }
+                    return false;
                 }
+                Director.DamageInvader(inv, pos, proj.Damage);
+                proj.Deactivate();
+                return true;
             }
 
             foreach (Projectile bomb in bombPool)
@@ -423,7 +444,8 @@ public class GameManager : MonoBehaviour
         Hud.SetHighScore(highScore);
         Hud.SetLives(lives);
         Hud.SetWave(wave);
-        Hud.SetShotLevel(Player != null ? Player.ShotLevel : 1);
+        Hud.SetWeaponDisplay(Player != null ? Player.CurrentWeapon : WeaponType.Blaster,
+            Player != null ? Player.ShotLevel : 1);
     }
 
     private void TogglePause()

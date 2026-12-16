@@ -119,10 +119,10 @@ public class Invader : MonoBehaviour
     }
 
     /// <summary>Applies one bullet hit. Returns true if this invader died.</summary>
-    public bool TakeDamage(Vector3 hitPos)
+    public bool TakeDamage(Vector3 hitPos, int damage = 1)
     {
         if (!IsAlive) return true;
-        Health--;
+        Health -= Mathf.Max(1, damage);
         if (ManagerRef != null)
         {
             ManagerRef.SpawnExplosion(hitPos, DisplayColor, Health > 0 ? 0.6f : 1.2f);
