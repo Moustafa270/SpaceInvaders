@@ -67,6 +67,7 @@ public class Invader : MonoBehaviour
     private GameObject frameA;
     private GameObject frameB;
     private Vector3 modelBaseScale = Vector3.one;
+    private Quaternion modelBaseRotation = Quaternion.identity;
     private float age;
     private float animTimer;
     private bool secondFrame;
@@ -97,7 +98,18 @@ public class Invader : MonoBehaviour
             builtFromPrefab = TryBuildShipModel("Ships/" + ShipPrefabName);
         if (!builtFromPrefab)
             BuildModel(color);
-        if (model != null) modelBaseScale = model.localScale;
+        if (model != null)
+        {
+            modelBaseScale = model.localScale;
+            modelBaseRotation = model.localRotation;
+        }
+    }
+
+    /// <summary>Rolls the model about the screen axis on top of its baked pose (capital-ship crossing).</summary>
+    public void RollModel(float zDeg)
+    {
+        if (model != null)
+            model.localRotation = Quaternion.Euler(0f, 0f, zDeg) * modelBaseRotation;
     }
 
     /// <summary>Loads a prepared ship prefab by Resources path; false if unavailable (missing local-only pack assets).</summary>
@@ -324,6 +336,6 @@ public class Invader : MonoBehaviour
                 new Vector3(0f, 0f, -16f));
         }
         frameB.SetActive(false);
-        model.localScale = Vector3.one * (TypeIndex == 3 ? 1.7f : 0.92f);
+        model.localScale = Vector3.one * (TypeIndex == 4 ? 3.2f : (TypeIndex == 3 ? 1.7f : 0.92f));
     }
 }

@@ -22,6 +22,7 @@ public class EnemyWaveDirector : MonoBehaviour
         new Color(0.15f, 0.65f, 0.95f),  // crab — cyan blue
         new Color(0.15f, 0.85f, 0.35f),  // octopus — green
         new Color(1f, 0.55f, 0.2f),      // carrier (fallback model tint) — orange
+        new Color(1f, 0.35f, 0.3f),      // capital ship (fallback model tint) — red
     };
 
     private GameManager manager;
@@ -34,6 +35,12 @@ public class EnemyWaveDirector : MonoBehaviour
     private Invader carrierRef;
     private float carrierMiniTimer;
     private bool carrierSpawnedThisWave;
+    private Invader capitalRef;
+    private float capitalTimer = 30f;
+    private float capitalBombTimer;
+    private float capitalSmokeTimer;
+    private int capitalMaxHealth;
+    private static readonly string[] CapitalColors = { "Red", "Grey", "Green", "Yellow" };
 
     /// <summary>Per-kill pickup drop chance (carrier always drops).</summary>
     private const float PickupDropChance = 0.20f;
@@ -58,11 +65,13 @@ public class EnemyWaveDirector : MonoBehaviour
         carrierRef = null;
         carrierSpawnedThisWave = false;
         carrierMiniTimer = 5f;
+        if (wave == 1) capitalTimer = 30f;
     }
 
     public void ClearAll()
     {
         waveRunning = false;
+        capitalRef = null;
         queue.Clear();
         for (int i = transform.childCount - 1; i >= 0; i--)
             Destroy(transform.GetChild(i).gameObject);
@@ -145,11 +154,15 @@ public class EnemyWaveDirector : MonoBehaviour
                 AllInvaders.RemoveAt(i);
                 continue;
             }
-            if (inv.transform.position.y < manager.BottomY - 1.3f)
+            Vector3 invPos = inv.transform.position;
+            bool escaped = invPos.y < manager.BottomY - 1.3f ||
+                           (inv.TypeIndex == 4 && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f);
+            if (escaped)
             {
                 AllInvaders.RemoveAt(i);
                 inv.IsAlive = false;
                 if (inv == carrierRef) carrierRef = null;
+                if (inv == capitalRef) capitalRef = null;
                 Destroy(inv.gameObject);
             }
         }
@@ -174,6 +187,34 @@ public class EnemyWaveDirector : MonoBehaviour
                 SpawnCarrierMinis();
             }
         }
+
+        // F3 Corvette capital ship: periodic hostile crossing at the top.
+        if (capitalRef == null)
+        {
+            capitalTimer -= Time.deltaTime;
+            if (capitalTimer <= 0f && wave >= 2) SpawnCapital();
+        }
+        else
+        {
+            Vector3 cp = capitalRef.transform.position;
+            capitalBombTimer -= Time.deltaTime;
+            if (capitalBombTimer <= 0f)
+            {
+                capitalBombTimer = Random.Range(1.6f, 2.4f);
+                bool spread = capitalRef.Health * 2 <= capitalMaxHealth;
+                DropCapitalBombs(cp, spread);
+            }
+            if (capitalRef.Health * 2 <= capitalMaxHealth)
+            {
+                capitalSmokeTimer -= Time.deltaTime;
+                if (capitalSmokeTimer <= 0f)
+                {
+                    capitalSmokeTimer = 0.35f;
+                    Vector3 off = new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-0.8f, 0.8f), 0f);
+                    manager.SpawnExplosion(cp + off, new Color(0.55f, 0.55f, 0.6f), 0.7f);
+                }
+            }
+        }
     }
 
     private void SpawnNext()
@@ -192,7 +233,7 @@ public class EnemyWaveDirector : MonoBehaviour
         }
     }
 
-    private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 3 ? 300 : 10));
+    private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 4 ? 500 : (type == 3 ? 300 : 10)));
 
     private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, bool dropship = false, string shipName = null)
     {
@@ -308,6 +349,55 @@ public class EnemyWaveDirector : MonoBehaviour
         }
     }
 
+    private void SpawnCapital()
+    {
+        if (capitalRef != null && capitalRef.IsAlive) return;
+        if (manager.Ufo != null && manager.Ufo.IsActive)
+        {
+            capitalTimer = 5f;
+            return;
+        }
+
+        float side = Random.value < 0.5f ? -1f : 1f;
+        // Spawn just outside the view but INSIDE the side-exit despawn threshold (HalfWidth + 2.8).
+        Vector3 pos = new Vector3(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
+        Invader inv = SpawnInvader(pos, 4, EnemyBehavior.Waypoint, 0.75f, shipName: "F3Corvette");
+        inv.Health = Mathf.Min(60, 36 + wave * 2);
+        capitalMaxHealth = inv.Health;
+        inv.HalfExtents = new Vector2(2.0f, 1.2f);
+
+        string colorName = CapitalColors[Random.Range(0, CapitalColors.Length)];
+        Material mat = Resources.Load<Material>("Ships/Materials/F3_" + colorName + "_URP");
+        if (mat != null)
+        {
+            foreach (Renderer rend in inv.GetComponentsInChildren<Renderer>(true))
+                rend.sharedMaterial = mat;
+        }
+
+        inv.RollModel(side < 0f ? -90f : 90f);
+        Vector3 exit = new Vector3(-side * (manager.HalfWidth + 3.5f), 3.8f, 0f);
+        inv.SetWaypoints(new[] { exit });
+
+        capitalRef = inv;
+        capitalBombTimer = 1.2f;
+        capitalSmokeTimer = 0.4f;
+        capitalTimer = Random.Range(50f, 80f);
+    }
+
+    private void DropCapitalBombs(Vector3 center, bool spread)
+    {
+        Vector3 origin = center + new Vector3(0f, -1.2f, 0f);
+        manager.LaunchBombAt(origin);
+        if (!spread) return;
+        foreach (float ang in new[] { -12f, 12f })
+        {
+            Projectile bomb = manager.GetProjectile(ProjectileKind.EnemyBomb);
+            float rad = ang * Mathf.Deg2Rad;
+            Vector2 vel = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad)) * manager.EnemyBombSpeed;
+            bomb.Launch(origin, vel, Vector3.one, 1f, 1, 0);
+        }
+    }
+
     private void SpawnCarrier()
     {
         if (carrierSpawnedThisWave) return;
@@ -415,6 +505,7 @@ public class EnemyWaveDirector : MonoBehaviour
         if (inv == null || !inv.IsAlive) return;
         inv.IsAlive = false;
         if (inv == carrierRef) carrierRef = null;
+        if (inv == capitalRef) capitalRef = null;
         AllInvaders.Remove(inv);
         if (manager != null)
         {
