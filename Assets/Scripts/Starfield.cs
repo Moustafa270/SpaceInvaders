@@ -5,8 +5,9 @@ using UnityEngine;
 /// Always-scrolling 3D background. Three parallax layers behind the gameplay
 /// plane (positive Z) stream downward at different speeds — far stars crawl,
 /// near stars streak — to sell constant upward flight. Scroll speed scales
-/// slightly with the wave (GameManager.ScrollSpeedFactor). The planet drifts
-/// down at far-layer speed and wraps back in at the top.
+/// slightly with the wave (GameManager.ScrollSpeedFactor). Kenney planet
+/// sprites (Assets/Resources/Planets, CC0) drift down at far-layer speeds on
+/// their own depth planes and re-enter at the top with a random new texture.
 /// </summary>
 public class Starfield : MonoBehaviour
 {
@@ -27,12 +28,21 @@ public class Starfield : MonoBehaviour
         new Color(0.65f, 1f, 0.85f),
     };
 
-    private const float PlanetSpeed = 0.45f;
+    private struct PlanetEntry
+    {
+        public SpriteRenderer Renderer;
+        public float Speed;
+        public float Radius;
+    }
+
+    private const float SpritePixelsPerUnit = 100f;
 
     private readonly List<Star> stars = new List<Star>();
+    private readonly List<PlanetEntry> planets = new List<PlanetEntry>();
+    private Sprite[] planetSprites;
+    private int lastSpriteIndex = -1;
     private Camera cam;
     private GameManager manager;
-    private Transform planet;
     private float halfHeight = 5f;
     private float halfWidth = 8f;
 
@@ -50,13 +60,65 @@ public class Starfield : MonoBehaviour
         // Near layer: fast vertical streaks sell the forward flight.
         AddStars(45, 3f, 5.5f, 2.4f, 3.4f, 0.035f, 0.06f, 4f, 1.2f, 2.0f);
 
-        // Distant planet in the upper-right, drifting with the far layer.
-        planet = MaterialFactory.Child("Planet", transform);
-        planet.localPosition = new Vector3(halfWidth * 0.82f, halfHeight * 0.70f, 10.5f);
-        MaterialFactory.Part(PrimitiveType.Sphere, "PlanetBody", planet, Vector3.zero,
-            Vector3.one * 1.7f, MaterialFactory.Emissive(new Color(0.55f, 0.35f, 0.85f), 0.55f));
-        MaterialFactory.Part(PrimitiveType.Sphere, "PlanetMark", planet, new Vector3(-0.30f, 0.25f, -0.72f),
-            new Vector3(0.55f, 0.35f, 0.30f), MaterialFactory.Emissive(new Color(0.80f, 0.55f, 1f), 0.75f));
+        CreatePlanets();
+    }
+
+    private void CreatePlanets()
+    {
+        Texture2D[] textures = Resources.LoadAll<Texture2D>("Planets");
+        if (textures == null || textures.Length == 0) return;
+        System.Array.Sort(textures, (a, b) => string.Compare(a.name, b.name));
+
+        planetSprites = new Sprite[textures.Length];
+        for (int i = 0; i < textures.Length; i++)
+        {
+            Texture2D tex = textures[i];
+            planetSprites[i] = Sprite.Create(tex,
+                new Rect(0f, 0f, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f), SpritePixelsPerUnit);
+        }
+
+        // Hero planet (upper-right, like the old primitive), a nearer smaller
+        // one, and a tiny distant one — each on its own depth plane.
+        AddPlanetSprite(10.5f, 3.2f, 0.45f, halfWidth * 0.82f, halfHeight * 0.70f);
+        AddPlanetSprite(9.0f, 1.9f, 0.65f, -halfWidth * 0.62f, halfHeight * 0.30f);
+        AddPlanetSprite(11.5f, 1.2f, 0.35f, halfWidth * 0.20f, -halfHeight * 0.15f);
+    }
+
+    private void AddPlanetSprite(float z, float diameter, float speed, float x, float y)
+    {
+        int index = PickSpriteIndex();
+        Sprite sprite = planetSprites[index];
+        GameObject go = new GameObject("Planet_" + index);
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = new Vector3(x, y, z);
+
+        SpriteRenderer rend = go.AddComponent<SpriteRenderer>();
+        rend.sprite = sprite;
+        rend.color = new Color(0.82f, 0.82f, 0.88f, 1f);
+
+        float spriteWorldWidth = sprite.rect.width / SpritePixelsPerUnit;
+        go.transform.localScale = Vector3.one * (diameter / spriteWorldWidth);
+
+        planets.Add(new PlanetEntry
+        {
+            Renderer = rend,
+            Speed = speed,
+            Radius = diameter * 0.5f,
+        });
+    }
+
+    private int PickSpriteIndex()
+    {
+        if (planetSprites == null || planetSprites.Length == 0) return -1;
+        if (planetSprites.Length == 1) return 0;
+        int index;
+        do
+        {
+            index = Random.Range(0, planetSprites.Length);
+        } while (index == lastSpriteIndex);
+        lastSpriteIndex = index;
+        return index;
     }
 
     private void AddStars(int count, float zMin, float zMax,
@@ -108,17 +170,21 @@ public class Starfield : MonoBehaviour
             stars[i] = s;
         }
 
-        if (planet != null)
+        for (int i = 0; i < planets.Count; i++)
         {
-            Vector3 p = planet.localPosition;
-            p.y -= PlanetSpeed * factor * dt;
-            if (p.y < -halfHeight - 2.2f)
+            PlanetEntry entry = planets[i];
+            Vector3 p = entry.Renderer.transform.localPosition;
+            p.y -= entry.Speed * factor * dt;
+            if (p.y < -halfHeight - entry.Radius - 0.2f)
             {
-                p.y = halfHeight + 2.2f;
+                p.y = halfHeight + entry.Radius + 0.2f;
                 float side = Random.value < 0.5f ? -1f : 1f;
                 p.x = side * Random.Range(halfWidth * 0.45f, halfWidth * 0.85f);
+                int index = PickSpriteIndex();
+                if (index >= 0) entry.Renderer.sprite = planetSprites[index];
             }
-            planet.localPosition = p;
+            entry.Renderer.transform.localPosition = p;
+            planets[i] = entry;
         }
     }
 }
