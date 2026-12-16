@@ -1,19 +1,68 @@
 using UnityEngine;
 
-/// <summary>A single invader. Visual model is primitive-built under a swappable "Model" child.</summary>
+public enum EnemyBehavior
+{
+    Descend,     // straight down
+    Sine,        // down + horizontal sine sway around BaseX
+    Waypoint,    // follow a list of world waypoints, then keep descending
+    DiveColumn,  // descend, then (if WillDive) lock onto the player and dive
+    Diver,       // kamikaze dive toward the snapshot player position
+    Holder,      // descend to a hold band, strafe and shoot, then resume descending
+}
+
+/// <summary>
+/// A single enemy flying downward. Visual model is primitive-built under a
+/// swappable "Model" child. Movement is code-driven per behavior; escaping
+/// off the bottom and player collisions are resolved via GameManager/director.
+/// </summary>
 public class Invader : MonoBehaviour
 {
     public int Points;
     public int Column;
-    public int Row; // 0 = top row
+    public int Row;
     public int TypeIndex;
     public bool IsAlive = true;
     public Color DisplayColor = Color.green;
     public readonly Vector2 HalfExtents = new Vector2(0.52f, 0.38f);
 
+    public GameManager ManagerRef;
+    public EnemyBehavior Behavior = EnemyBehavior.Descend;
+    public float MoveSpeed = 1.2f;
+
+    // Sine
+    public float BaseX;
+    public float SineAmplitude;
+    public float SineFrequency = 1.6f;
+    public float SinePhase;
+
+    // Waypoint
+    public Vector3[] Waypoints;
+    private int waypointIndex;
+
+    // Dive
+    public bool WillDive;
+    public float DiveTriggerY = 2.2f;
+    private bool diving;
+    private Vector3 diveDir;
+    private float diveSpeed;
+
+    // Holder
+    public float HoldY = 1.8f;
+    public float HoldTime = 8f;
+    public float ShootInterval = 1.8f;
+    public float StrafeAmplitude = 0.9f;
+    public float StrafeFrequency = 0.55f;
+    private bool holding;
+    private float holdTimer;
+    private float holdBaseX;
+    private float shootTimer;
+
     private Transform model;
     private GameObject frameA;
     private GameObject frameB;
+    private float age;
+    private float animTimer;
+    private bool secondFrame;
 
     public void Initialize(int column, int row, int typeIndex, int points, Color color)
     {
@@ -23,15 +72,135 @@ public class Invader : MonoBehaviour
         Points = points;
         DisplayColor = color;
         IsAlive = true;
+        Behavior = EnemyBehavior.Descend;
+        MoveSpeed = 1.2f;
+        Waypoints = null;
+        waypointIndex = 0;
+        WillDive = false;
+        diving = false;
+        holding = false;
+        age = 0f;
+        animTimer = Random.Range(0f, 0.4f);
+        secondFrame = false;
         BuildModel(color);
     }
 
-    public void SetAnimationFrame(bool secondFrame)
+    public void SetWaypoints(Vector3[] points)
     {
-        if (frameA != null) frameA.SetActive(!secondFrame);
-        if (frameB != null) frameB.SetActive(secondFrame);
+        Waypoints = points;
+        waypointIndex = 0;
+    }
+
+    public void SetAnimationFrame(bool second)
+    {
+        if (frameA != null) frameA.SetActive(!second);
+        if (frameB != null) frameB.SetActive(second);
         if (model != null)
-            model.localRotation = Quaternion.Euler(0f, secondFrame ? 14f : -14f, 0f);
+            model.localRotation = Quaternion.Euler(0f, second ? 14f : -14f, 0f);
+    }
+
+    private void Update()
+    {
+        if (!IsAlive) return;
+        if (ManagerRef == null) ManagerRef = FindAnyObjectByType<GameManager>();
+        if (ManagerRef == null) return;
+        if (ManagerRef.State != GameManager.StateType.Playing) return;
+
+        float dt = Time.deltaTime;
+        age += dt;
+        animTimer += dt;
+        if (animTimer >= 0.42f)
+        {
+            animTimer = 0f;
+            secondFrame = !secondFrame;
+            SetAnimationFrame(secondFrame);
+        }
+
+        Vector3 pos = transform.position;
+
+        switch (Behavior)
+        {
+            case EnemyBehavior.Sine:
+                pos.y -= MoveSpeed * dt;
+                pos.x = BaseX + Mathf.Sin(age * SineFrequency + SinePhase) * SineAmplitude;
+                pos.x = Mathf.Clamp(pos.x, -(ManagerRef.HalfWidth - 0.4f), ManagerRef.HalfWidth - 0.4f);
+                break;
+
+            case EnemyBehavior.Waypoint:
+                if (Waypoints != null && waypointIndex < Waypoints.Length)
+                {
+                    Vector3 target = Waypoints[waypointIndex];
+                    pos = Vector3.MoveTowards(pos, target, MoveSpeed * dt);
+                    if ((pos - target).sqrMagnitude < 0.01f) waypointIndex++;
+                }
+                else
+                {
+                    pos.y -= MoveSpeed * dt;
+                }
+                break;
+
+            case EnemyBehavior.DiveColumn:
+                pos.y -= MoveSpeed * dt;
+                if (WillDive && !diving && pos.y <= DiveTriggerY)
+                {
+                    diving = true;
+                    Behavior = EnemyBehavior.Diver;
+                    Vector3 targetPos = ManagerRef.Player != null
+                        ? ManagerRef.Player.transform.position
+                        : pos + Vector3.down * 5f;
+                    diveDir = (targetPos - pos).normalized;
+                    diveSpeed = MoveSpeed * 1.4f;
+                }
+                break;
+
+            case EnemyBehavior.Diver:
+                diveSpeed = Mathf.Min(7f, diveSpeed + 9f * dt);
+                pos += diveDir * (diveSpeed * dt);
+                break;
+
+            case EnemyBehavior.Holder:
+                if (!holding)
+                {
+                    pos.y -= MoveSpeed * dt;
+                    if (pos.y <= HoldY)
+                    {
+                        holding = true;
+                        holdTimer = HoldTime;
+                        holdBaseX = pos.x;
+                        shootTimer = ShootInterval * Random.Range(0.6f, 1.2f);
+                    }
+                }
+                else
+                {
+                    holdTimer -= dt;
+                    pos.x = holdBaseX + Mathf.Sin(age * StrafeFrequency) * StrafeAmplitude;
+                    shootTimer -= dt;
+                    if (shootTimer <= 0f)
+                    {
+                        shootTimer = ShootInterval * Random.Range(0.8f, 1.3f);
+                        ManagerRef.LaunchBombAt(new Vector3(pos.x, pos.y - 0.55f, pos.z));
+                    }
+                    if (holdTimer <= 0f)
+                    {
+                        holding = false;
+                        Behavior = EnemyBehavior.Descend;
+                    }
+                }
+                break;
+
+            default: // Descend
+                pos.y -= MoveSpeed * dt;
+                break;
+        }
+
+        transform.position = pos;
+
+        // Plow through shields while crossing their band.
+        if (pos.y < -1.2f && pos.y > -3.6f)
+            ManagerRef.ClearShieldsOverlappingInvader(this);
+
+        // Touching the player is lethal (handled centrally: explosion + death).
+        ManagerRef.CheckEnemyPlayerCollision(this);
     }
 
     private void BuildModel(Color color)
@@ -42,7 +211,6 @@ public class Invader : MonoBehaviour
         Material dark = MaterialFactory.Plain(Color.Lerp(color, Color.black, 0.45f));
         Material eye = MaterialFactory.Emissive(Color.white, 2.2f);
 
-        // Body + head vary per invader type (0=squid, 1=crab, 2=octopus)
         MaterialFactory.Part(PrimitiveType.Cube, "Body", model, new Vector3(0f, -0.02f, 0f),
             new Vector3(0.92f, 0.52f, 0.48f), body);
         if (TypeIndex == 0)
@@ -75,13 +243,11 @@ public class Invader : MonoBehaviour
             }
         }
 
-        // Glowing eyes on the camera-facing side (-Z)
         MaterialFactory.Part(PrimitiveType.Sphere, "EyeL", model, new Vector3(-0.19f, 0.14f, -0.30f),
             Vector3.one * 0.13f, eye);
         MaterialFactory.Part(PrimitiveType.Sphere, "EyeR", model, new Vector3(0.19f, 0.14f, -0.30f),
             Vector3.one * 0.13f, eye);
 
-        // Two-frame marching legs (toggled by the formation on each step)
         frameA = new GameObject("FrameA");
         frameA.transform.SetParent(model, false);
         frameB = new GameObject("FrameB");
