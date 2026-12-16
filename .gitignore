@@ -18,6 +18,9 @@
 # VS Code (machine-generated; keep only extension recommendations)
 .vscode/*
 !.vscode/extensions.json
+
+# MCP/tool playtest screenshots (regenerated on demand)
+Assets/Screenshots/
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
