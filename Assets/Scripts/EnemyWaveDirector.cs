@@ -81,7 +81,11 @@ public class EnemyWaveDirector : MonoBehaviour
         Destroy(warm);
     }
 
-    private float SpeedScale => Mathf.Min(1.5f, 1f + (wave - 1) * 0.07f);
+    private float SpeedScale => Mathf.Min(1.3f, 1f + (wave - 1) * 0.035f);
+
+    // Global descent slowdown for squad patterns; kamikaze divers and the
+    // capital-ship crossing keep their full speed.
+    private const float DescentSpeedFactor = 0.7f;
 
     public void StartWave(int waveNumber)
     {
@@ -89,7 +93,7 @@ public class EnemyWaveDirector : MonoBehaviour
         wave = waveNumber;
         BuildQueue();
         waveRunning = true;
-        spawnTimer = 1.0f;
+        spawnTimer = 0.8f;
         bombTimer = 1.5f;
         carrierRef = null;
         carrierSpawnedThisWave = false;
@@ -281,7 +285,8 @@ public class EnemyWaveDirector : MonoBehaviour
         inv.Initialize(0, 0, type, PointsForType(type), TypeColors[type]);
         inv.ManagerRef = manager;
         inv.Behavior = behavior;
-        inv.MoveSpeed = moveSpeed * SpeedScale;
+        float descentFactor = (behavior == EnemyBehavior.Diver || type == 4) ? 1f : DescentSpeedFactor;
+        inv.MoveSpeed = moveSpeed * SpeedScale * descentFactor;
         inv.BaseX = worldPos.x;
         AllInvaders.Add(inv);
         return inv;
