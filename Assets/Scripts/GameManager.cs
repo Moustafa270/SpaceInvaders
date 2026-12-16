@@ -322,11 +322,7 @@ public class GameManager : MonoBehaviour
             Director.ClearAll();
             Director.Active = false;
         }
-        if (Player != null)
-        {
-            Player.gameObject.SetActive(true);
-            Player.transform.position = new Vector3(0f, PlayerStartY, 0f);
-        }
+        if (Player != null) Player.ResetForNewGame();
         UpdateHud();
         StartCoroutine(WaveIntroRoutine("WAVE 1", "DEFEND EARTH!"));
     }
