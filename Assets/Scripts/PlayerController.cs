@@ -70,7 +70,7 @@ public class PlayerController : MonoBehaviour
     {
         if (model != null) return;
         model = MaterialFactory.Child("Model", transform);
-        Material hull = MaterialFactory.Emissive(new Color(0.25f, 0.85f, 0.95f), 0.9f, 0.25f);
+        Material hull = MaterialFactory.Fresnel(new Color(0.25f, 0.80f, 0.92f), emissionIntensity: 0.55f);
         Material darkMetal = MaterialFactory.Plain(new Color(0.16f, 0.22f, 0.30f));
         Material glow = MaterialFactory.Emissive(new Color(0.75f, 1f, 1f), 2.4f);
 

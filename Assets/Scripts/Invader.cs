@@ -268,7 +268,7 @@ public class Invader : MonoBehaviour
     {
         if (model != null) return;
         model = MaterialFactory.Child("Model", transform);
-        Material body = MaterialFactory.Emissive(color, 0.8f);
+        Material body = MaterialFactory.Fresnel(color, emissionIntensity: 0.5f);
         Material dark = MaterialFactory.Plain(Color.Lerp(color, Color.black, 0.45f));
         Material eye = MaterialFactory.Emissive(Color.white, 2.2f);
 
