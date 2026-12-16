@@ -58,6 +58,14 @@ primitives — they read better than models at this size.
   Bulwark (holders), Dustwing (carrier minis), Thresher (player). Capitals
   Ironhold/Meridian/Sovereign unused (reserved as future bosses). Code falls
   back to primitive models when the pack is absent (fresh clone).
+- **F3 Corvette** (Asset Store) — LOCAL ONLY, gitignored (`Assets/F3_Corvette/`).
+  Prep done locally: kept one FBX (Red), downscaled the used PBR maps
+  (4 colour diffuses + Normal/Metallic/Glow/AO) from 2048² TIFFs to 1024² PNGs
+  in `Textures/Small/` with author importer settings, built 4 URP Lit colour
+  materials (`Assets/Resources/Ships/Materials/F3_*_URP.mat`) and the prepared
+  capital prefab (`Assets/Resources/Ships/F3Corvette.prefab`, length-normalized
+  to 4.5, dorsal pose). Hostile top-crosser boss in game; random colour per
+  appearance; primitive fallback when absent (fresh clone).
 - **Kenney Planets 1.0** (2022, Kenney.nl) — CC0 (attribution not required,
   credited voluntarily). Used: all 10 finished planets
   (`planet00.png`–`planet09.png`, 1280×1280, transparent) copied to
