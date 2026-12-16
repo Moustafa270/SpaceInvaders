@@ -23,7 +23,11 @@ public class Invader : MonoBehaviour
     public int TypeIndex;
     public bool IsAlive = true;
     public Color DisplayColor = Color.green;
-    public readonly Vector2 HalfExtents = new Vector2(0.52f, 0.38f);
+    public Vector2 HalfExtents = new Vector2(0.52f, 0.38f);
+    public int Health = 1;
+    /// <summary>Carrier only: try the Dropship R35 prefab model before primitive fallback.</summary>
+    public bool UseDropshipModel;
+    public bool IsHolding => holding;
 
     public GameManager ManagerRef;
     public EnemyBehavior Behavior = EnemyBehavior.Descend;
@@ -60,6 +64,7 @@ public class Invader : MonoBehaviour
     private Transform model;
     private GameObject frameA;
     private GameObject frameB;
+    private Vector3 modelBaseScale = Vector3.one;
     private float age;
     private float animTimer;
     private bool secondFrame;
@@ -82,7 +87,62 @@ public class Invader : MonoBehaviour
         age = 0f;
         animTimer = Random.Range(0f, 0.4f);
         secondFrame = false;
-        BuildModel(color);
+        Health = 1;
+        if (UseDropshipModel && TryBuildDropshipModel())
+        {
+            // Prep-made carrier prefab already has gameplay scale/orientation.
+        }
+        else
+        {
+            BuildModel(color);
+        }
+        if (model != null) modelBaseScale = model.localScale;
+    }
+
+    /// <summary>Loads the prepared Dropship R35 carrier prefab; false if unavailable (missing local-only pack assets).</summary>
+    private bool TryBuildDropshipModel()
+    {
+        GameObject prefab = Resources.Load<GameObject>("CarrierDropship");
+        if (prefab == null) return false;
+        GameObject inst = Object.Instantiate(prefab);
+        MeshFilter mf = inst.GetComponentInChildren<MeshFilter>(true);
+        if (mf == null || mf.sharedMesh == null)
+        {
+            Destroy(inst);
+            return false;
+        }
+        inst.name = "Model";
+        // Keep the prefab's baked local scale/orientation (carrier pose).
+        inst.transform.SetParent(transform, false);
+        model = inst.transform;
+        return true;
+    }
+
+    /// <summary>Applies one bullet hit. Returns true if this invader died.</summary>
+    public bool TakeDamage(Vector3 hitPos)
+    {
+        if (!IsAlive) return true;
+        Health--;
+        if (ManagerRef != null)
+        {
+            ManagerRef.SpawnExplosion(hitPos, DisplayColor, Health > 0 ? 0.6f : 1.2f);
+            if (ManagerRef.Audio != null) ManagerRef.Audio.PlayInvaderHit();
+        }
+        if (Health > 0)
+        {
+            if (model != null) model.localScale = modelBaseScale * 1.07f;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Launches this invader as a kamikaze diver toward a snapshot target.</summary>
+    public void LaunchDiveAt(Vector3 targetPos)
+    {
+        diving = true;
+        Behavior = EnemyBehavior.Diver;
+        diveDir = (targetPos - transform.position).normalized;
+        diveSpeed = 4f;
     }
 
     public void SetWaypoints(Vector3[] points)
@@ -95,7 +155,7 @@ public class Invader : MonoBehaviour
     {
         if (frameA != null) frameA.SetActive(!second);
         if (frameB != null) frameB.SetActive(second);
-        if (model != null)
+        if (model != null && frameA != null)
             model.localRotation = Quaternion.Euler(0f, second ? 14f : -14f, 0f);
     }
 
@@ -115,6 +175,10 @@ public class Invader : MonoBehaviour
             secondFrame = !secondFrame;
             SetAnimationFrame(secondFrame);
         }
+
+        // Decay the damage punch back to rest scale.
+        if (model != null)
+            model.localScale = Vector3.Lerp(model.localScale, modelBaseScale, Time.deltaTime * 10f);
 
         Vector3 pos = transform.position;
 
@@ -178,7 +242,8 @@ public class Invader : MonoBehaviour
                     if (shootTimer <= 0f)
                     {
                         shootTimer = ShootInterval * Random.Range(0.8f, 1.3f);
-                        ManagerRef.LaunchBombAt(new Vector3(pos.x, pos.y - 0.55f, pos.z));
+                        float dropOffset = TypeIndex == 3 ? 1.1f : 0.55f;
+                        ManagerRef.LaunchBombAt(new Vector3(pos.x, pos.y - dropOffset, pos.z));
                     }
                     if (holdTimer <= 0f)
                     {
@@ -258,6 +323,6 @@ public class Invader : MonoBehaviour
                 new Vector3(0f, 0f, -16f));
         }
         frameB.SetActive(false);
-        model.localScale = Vector3.one * 0.92f;
+        model.localScale = Vector3.one * (TypeIndex == 3 ? 1.7f : 0.92f);
     }
 }

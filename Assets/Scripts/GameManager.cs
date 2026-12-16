@@ -237,7 +237,7 @@ public class GameManager : MonoBehaviour
             {
                 if (inv.IsAlive && Overlaps(pos, proj.HalfExtents, inv.transform.position, inv.HalfExtents))
                 {
-                    Director.KillInvader(inv);
+                    Director.DamageInvader(inv, pos);
                     proj.Deactivate();
                     return true;
                 }

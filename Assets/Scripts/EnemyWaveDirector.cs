@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public class EnemyWaveDirector : MonoBehaviour
 {
-    private enum FormationKind { Line, Vee, Sine, Dive, Sweep, Hold }
+    private enum FormationKind { Line, Vee, Sine, Dive, Sweep, Hold, Carrier }
 
     public bool Active { get; set; }
     public List<Invader> AllInvaders { get; } = new List<Invader>();
@@ -21,6 +21,7 @@ public class EnemyWaveDirector : MonoBehaviour
         new Color(0.72f, 0.22f, 0.95f),  // squid (elite) — purple
         new Color(0.15f, 0.65f, 0.95f),  // crab — cyan blue
         new Color(0.15f, 0.85f, 0.35f),  // octopus — green
+        new Color(1f, 0.55f, 0.2f),      // carrier (fallback model tint) — orange
     };
 
     private GameManager manager;
@@ -30,6 +31,9 @@ public class EnemyWaveDirector : MonoBehaviour
     private int wave;
     private float spawnTimer;
     private float bombTimer = 1.5f;
+    private Invader carrierRef;
+    private float carrierMiniTimer;
+    private bool carrierSpawnedThisWave;
 
     private void Awake()
     {
@@ -46,6 +50,9 @@ public class EnemyWaveDirector : MonoBehaviour
         waveRunning = true;
         spawnTimer = 1.0f;
         bombTimer = 1.5f;
+        carrierRef = null;
+        carrierSpawnedThisWave = false;
+        carrierMiniTimer = 5f;
     }
 
     public void ClearAll()
@@ -99,6 +106,9 @@ public class EnemyWaveDirector : MonoBehaviour
                 hasPrev = true;
             }
         }
+        if (wave >= 3 && kinds.Count > 0 && !kinds.Contains(FormationKind.Carrier))
+            kinds.Insert(kinds.Count / 2, FormationKind.Carrier);
+
         foreach (FormationKind kind in kinds)
         {
             queue.Enqueue(kind);
@@ -134,6 +144,7 @@ public class EnemyWaveDirector : MonoBehaviour
             {
                 AllInvaders.RemoveAt(i);
                 inv.IsAlive = false;
+                if (inv == carrierRef) carrierRef = null;
                 Destroy(inv.gameObject);
             }
         }
@@ -145,6 +156,17 @@ public class EnemyWaveDirector : MonoBehaviour
             {
                 bombTimer = manager.BombInterval() * Random.Range(0.7f, 1.5f);
                 DropBombFront();
+            }
+        }
+
+        // Carrier launches dive minis from its hatch while holding.
+        if (carrierRef != null && carrierRef.IsAlive && carrierRef.IsHolding)
+        {
+            carrierMiniTimer -= Time.deltaTime;
+            if (carrierMiniTimer <= 0f && AllInvaders.Count < 14)
+            {
+                carrierMiniTimer = 6f;
+                SpawnCarrierMinis();
             }
         }
     }
@@ -160,19 +182,21 @@ public class EnemyWaveDirector : MonoBehaviour
             case FormationKind.Dive: SpawnDiveColumn(); break;
             case FormationKind.Sweep: SpawnSweep(); break;
             case FormationKind.Hold: SpawnHolders(); break;
+            case FormationKind.Carrier: SpawnCarrier(); break;
             default: SpawnLine(); break;
         }
     }
 
-    private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : 10);
+    private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 3 ? 300 : 10));
 
-    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed)
+    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, bool dropship = false)
     {
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
         GameObject go = new GameObject("Enemy_t" + type + "_" + behavior);
         go.transform.SetParent(transform, false);
         go.transform.position = worldPos;
         Invader inv = go.AddComponent<Invader>();
+        inv.UseDropshipModel = dropship;
         inv.Initialize(0, 0, type, PointsForType(type), TypeColors[type]);
         inv.ManagerRef = manager;
         inv.Behavior = behavior;
@@ -278,6 +302,41 @@ public class EnemyWaveDirector : MonoBehaviour
         }
     }
 
+    private void SpawnCarrier()
+    {
+        if (carrierSpawnedThisWave) return;
+        carrierSpawnedThisWave = true;
+
+        float x = Random.Range(-2f, 2f);
+        Vector3 pos = new Vector3(x, manager.TopY + 2.4f, 0f);
+        Invader inv = SpawnInvader(pos, 3, EnemyBehavior.Holder, 1.05f, dropship: true);
+        inv.Health = Mathf.Min(24, 12 + (wave - 1) * 2);
+        inv.HalfExtents = new Vector2(1.25f, 1.5f);
+        inv.HoldY = 2.3f;
+        inv.HoldTime = 14f;
+        inv.ShootInterval = 1.6f;
+        inv.StrafeAmplitude = 1.1f;
+        inv.StrafeFrequency = 0.4f;
+
+        carrierRef = inv;
+        carrierMiniTimer = 4f;
+    }
+
+    private void SpawnCarrierMinis()
+    {
+        if (carrierRef == null) return;
+        Vector3 c = carrierRef.transform.position;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 pos = new Vector3(c.x + side * 0.7f, c.y - 1.4f, 0f);
+            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f);
+            Vector3 target = manager.Player != null
+                ? manager.Player.transform.position
+                : pos + Vector3.down * 5f;
+            mini.LaunchDiveAt(target);
+        }
+    }
+
     private void SpawnHolders()
     {
         const float spacing = 1.3f;
@@ -325,15 +384,31 @@ public class EnemyWaveDirector : MonoBehaviour
         manager.LaunchBombAt(new Vector3(sp.x, sp.y - 0.55f, sp.z));
     }
 
-    public void KillInvader(Invader inv)
+    /// <summary>Applies one bullet hit. Returns true if the invader died.</summary>
+    public bool DamageInvader(Invader inv, Vector3 hitPos)
     {
+        if (inv == null || !inv.IsAlive) return true;
+        bool wasCarrier = inv.TypeIndex == 3;
+        Vector3 center = inv.transform.position;
+        bool died = inv.TakeDamage(hitPos);
+        if (!died) return false;
+
         ExplodeInvader(inv, true);
+        if (wasCarrier && manager != null)
+        {
+            manager.SpawnExplosion(center + new Vector3(-0.8f, 0.4f, 0f), inv.DisplayColor, 1.6f);
+            manager.SpawnExplosion(center + new Vector3(0.8f, -0.3f, 0f), inv.DisplayColor, 1.6f);
+            manager.AddCameraShake(0.6f);
+            if (manager.Audio != null) manager.Audio.PlayExplosion();
+        }
+        return true;
     }
 
     public void ExplodeInvader(Invader inv, bool awardPoints)
     {
         if (inv == null || !inv.IsAlive) return;
         inv.IsAlive = false;
+        if (inv == carrierRef) carrierRef = null;
         AllInvaders.Remove(inv);
         if (manager != null)
         {
