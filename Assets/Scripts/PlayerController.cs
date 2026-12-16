@@ -162,6 +162,22 @@ public class PlayerController : MonoBehaviour
         StartCoroutine(InvulnerabilityBlink(2f));
     }
 
+    /// <summary>
+    /// Full reset for a new game (restart key). Restores IsAlive — without
+    /// this, restarting after a death left the ship visible but frozen,
+    /// because Update() early-returns while !IsAlive.
+    /// </summary>
+    public void ResetForNewGame()
+    {
+        StopAllCoroutines(); // cancel any respawn blink still in progress
+        if (manager == null) manager = FindAnyObjectByType<GameManager>();
+        transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
+        IsAlive = true;
+        Invulnerable = false;
+        if (model != null) model.gameObject.SetActive(true);
+        gameObject.SetActive(true);
+    }
+
     public void HideForRespawn()
     {
         IsAlive = false;
