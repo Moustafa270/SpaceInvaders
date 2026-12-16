@@ -51,7 +51,7 @@ flowchart TD
     PICK["Pickup<br/>life / weapon"]
     HUD["HUD"]
     AUD["AudioManager"]
-    FX["ExplosionEffect / LightningEffect"]
+    FX["ExplosionEffect / FxPuff / Lightning / Beam / FloatingText"]
     UFO["MysteryUfo"]
 
     GM -->|spawns & owns| DIR
@@ -83,15 +83,20 @@ bomb-launch requests, collision checks).
 | `EnemyWaveDirector.cs` | ~530 | Wave queues, the 7 formations + carrier + capital, front-most bomb selection, drop rolls | `StartWave`, `Spawn*`, `DamageInvader`, `ExplodeInvader`, `IsWaveFinished` |
 | `PlayerController.cs` | ~340 | Rail movement + banking, input actions, weapon firing table, death/respawn | `TryFire` per-weapon `Fire*`, `Die`, `Revive`, `ResetForNewGame` |
 | `Invader.cs` | ~320 | One enemy: model build (prefab or primitive), behavior state machine, health/damage flash | `Initialize`, `TakeDamage`, `SetAnimationFrame`, `LaunchDiveAt`, `RollModel` |
-| `Projectile.cs` | ~140 | Pooled bullet/bomb: velocity (incl. angled), swept substep movement, damage/pierce bookkeeping | `Launch` overloads, `HasHitInvader`/`MarkInvaderHit` |
+| `Projectile.cs` | ~620 | Pooled bullet/bomb: per-style motion profiles (gravity/drag/thrust/wobble) integrated inside swept substeps, shooter-velocity inheritance, spin/roll/tumble visuals, attached missile/egg particle emitters | `Launch` overloads, `HasHitInvader`/`MarkInvaderHit` |
 | `Pickup.cs` | ~110 | Falling power-up visuals/movement; collection resolved by manager | `DropFrom`, `ColorFor(WeaponType)` |
 | `MysteryUfo.cs` | ~85 | Bonus saucer flight + warble beeps | `Spawn`, `KillByBullet` |
 | `HUD.cs` | ~120 | Builds the entire UI in code (legacy `Text`), all readouts | `SetScore/SetLives/SetWeaponDisplay`, `ShowMessage` |
 | `AudioManager.cs` | ~140 | 8-source pool, **synthesized** clips (no audio files) | `Play*` per event |
 | `Starfield.cs` | ~170 | 3 parallax star layers + 3 drifting planet sprites | `AddStars`, planet wrap logic |
 | `MaterialFactory.cs` | ~135 | Shared material creation/caching (emissive + fresnel), primitive-part builder, procedural cone mesh | `Emissive`, `Fresnel`, `Part`, `ConePart` |
-| `ExplosionEffect.cs` | ~70 | Pooled voxel-debris bursts | `Play` |
-| `LightningEffect.cs` | ~85 | Flickering chain-lightning bolt (LineRenderer on an HDR unlit material) | `Strike`, `Regenerate` |
+| `ExplosionEffect.cs` | ~180 | Pooled layered explosions: Kenney flash/sparks/smoke/ring particle layers + voxel debris | `Play`, `PlayHitSparks` |
+| `LightningEffect.cs` | ~120 | Flickering chain-lightning bolt with halo line + forked branches | `Strike`, `Regenerate` |
+| `FxPuff.cs` | ~90 | Pooled one-shot particle emitters (muzzle flashes, projectile trails) | `Build`, `Play`, `Configure` |
+| `FxTextures.cs` | ~45 | Kenney sprite cache (`Resources/FX`) with white-texture fallback | `Preload`, `Get`, `GetRandom` |
+| `BeamEffect.cs` | ~70 | Sustained laser beam (halo + core LineRenderers, jittered) | `SetBeam`, `Hide` |
+| `FloatingText.cs` | ~70 | Pooled canvas `+points` score popups (world→screen projected) | `Play` |
+| `WeaponDefinition.cs` | ~35 | Weapon display names/colours single source of truth (`WeaponInfo`) | `NameFor`, `ColorFor` |
 
 ## Lifecycles and the "empty in Edit mode" rule
 
@@ -107,7 +112,8 @@ Components guard their build work with `Application.isPlaying`:
 - `PlayerController.OnEnable` creates its `InputActionMap` in code and
   disposes it in `OnDisable` — so deactivation (death) followed by
   reactivation (revive/restart) always rebuilds a fresh, working input map.
-- Pools (bullets ×16 preloaded, bombs ×8, explosions ×16, pickups on demand)
+- Pools (bullets ×32 preloaded, bombs ×10, explosions ×24, muzzle puffs ×8,
+  trail puffs ×32, floating texts ×12, pickups on demand)
   are plain `List<T>` scans for an inactive instance; creation on demand is
   the overflow path. Projectiles and pickups **deactivate**, never destroy,
   when recycled; invaders are the exception (created/destroyed per spawn —

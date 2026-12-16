@@ -3,34 +3,49 @@ using UnityEngine;
 
 /// <summary>
 /// Flickering jagged lightning bolt (LineRenderer) between chain-zap anchor
-/// points. Regenerates random midpoint offsets every frame while active so
-/// the bolt dances, then fades out after ~0.18s. Rendered just in front of
-/// the gameplay plane (z = -0.6) so it always overlays the ships.
+/// points, with a wide faint halo line and random forked branches.
+/// Regenerates random midpoint offsets every frame while active so the bolt
+/// dances, then fades out after ~0.18s. Rendered just in front of the
+/// gameplay plane (z = -0.6) so it always overlays ships.
 /// </summary>
 public class LightningEffect : MonoBehaviour
 {
     private LineRenderer line;
+    private LineRenderer halo;
+    private LineRenderer[] branches;
     private Vector3[] anchors;
     private float life;
     private readonly List<Vector3> scratch = new List<Vector3>();
+    private readonly List<Vector3> branchScratch = new List<Vector3>();
 
     public void Build()
     {
         if (line != null) return;
-        line = gameObject.AddComponent<LineRenderer>();
-        line.useWorldSpace = true;
-        line.startWidth = 0.09f;
-        line.endWidth = 0.04f;
-        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        line.receiveShadows = false;
+        halo = MakeLine(0.22f, 0.12f, new Color(0.5f, 0.8f, 1.6f, 0.3f));
+        line = MakeLine(0.09f, 0.04f, new Color(1.4f, 1.7f, 2.4f, 1f));
+        branches = new LineRenderer[2];
+        for (int i = 0; i < branches.Length; i++)
+            branches[i] = MakeLine(0.045f, 0.02f, new Color(1.1f, 1.4f, 2.0f, 0.8f));
+        gameObject.SetActive(false);
+    }
 
+    private LineRenderer MakeLine(float startWidth, float endWidth, Color color)
+    {
+        GameObject go = new GameObject("LightningLine");
+        go.transform.SetParent(transform, false);
+        LineRenderer lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.startWidth = startWidth;
+        lr.endWidth = endWidth;
+        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        lr.receiveShadows = false;
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
         Material mat = new Material(shader);
         // HDR-ish colour so the bolt blooms under the post-processing volume.
-        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(1.4f, 1.7f, 2.4f, 1f));
-        else if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(1.4f, 1.7f, 2.4f, 1f));
-        line.material = mat;
-        gameObject.SetActive(false);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+        else if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+        lr.material = mat;
+        return lr;
     }
 
     public void Strike(List<Vector3> points)
@@ -55,6 +70,14 @@ public class LightningEffect : MonoBehaviour
         Regenerate();
     }
 
+    private void SetLine(LineRenderer lr, List<Vector3> points)
+    {
+        if (lr == null) return;
+        lr.positionCount = points.Count;
+        for (int i = 0; i < points.Count; i++)
+            lr.SetPosition(i, points[i]);
+    }
+
     private void Regenerate()
     {
         if (anchors == null || anchors.Length < 2) return;
@@ -63,14 +86,13 @@ public class LightningEffect : MonoBehaviour
         {
             Vector3 a = anchors[i];
             Vector3 b = anchors[i + 1];
-            Vector3 delta = b - a;
-            float dist = delta.magnitude;
+            float dist = (b - a).magnitude;
             int segments = Mathf.Max(2, Mathf.CeilToInt(dist / 0.45f));
-            Vector3 dir = dist > 0.001f ? delta / dist : Vector3.up;
+            Vector3 dir = dist > 0.001f ? (b - a) / dist : Vector3.up;
             Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
             for (int j = (i == 0 ? 0 : 1); j <= segments; j++)
             {
-                float t = j / (float)segments;
+                float t = (float)j / segments;
                 Vector3 p = Vector3.Lerp(a, b, t);
                 if (j > 0 && j < segments)
                 {
@@ -81,8 +103,33 @@ public class LightningEffect : MonoBehaviour
                 scratch.Add(p);
             }
         }
-        line.positionCount = scratch.Count;
-        for (int i = 0; i < scratch.Count; i++)
-            line.SetPosition(i, scratch[i]);
+        SetLine(line, scratch);
+        SetLine(halo, scratch);
+
+        // Two short forked branches from random points along the bolt.
+        if (branches != null && scratch.Count > 4)
+        {
+            for (int bi = 0; bi < branches.Length; bi++)
+            {
+                branchScratch.Clear();
+                int startIdx = Random.Range(1, scratch.Count - 1);
+                Vector3 start = scratch[startIdx];
+                Vector3 next = scratch[Mathf.Min(startIdx + 1, scratch.Count - 1)];
+                Vector3 prev = scratch[Mathf.Max(startIdx - 1, 0)];
+                Vector3 along = (next - prev).normalized;
+                Vector3 perp = new Vector3(-along.y, along.x, 0f);
+                if (Random.value < 0.5f) perp = -perp;
+                float branchLen = Random.Range(0.7f, 1.6f);
+                const int bSeg = 4;
+                for (int j = 0; j <= bSeg; j++)
+                {
+                    float t = (float)j / bSeg;
+                    Vector3 p = start + perp * (branchLen * t) + along * (Random.Range(-0.12f, 0.12f) * t);
+                    p.z = -0.6f;
+                    branchScratch.Add(p);
+                }
+                SetLine(branches[bi], branchScratch);
+            }
+        }
     }
 }

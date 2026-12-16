@@ -485,7 +485,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   MoveSpeed: 8
-  MaxPlayerBullets: 1
 --- !u!4 &1232407953
 Transform:
   m_ObjectHideFlags: 0

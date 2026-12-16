@@ -40,10 +40,11 @@ public class EnemyWaveDirector : MonoBehaviour
     private float capitalBombTimer;
     private float capitalSmokeTimer;
     private int capitalMaxHealth;
-    private GameObject capitalPrefab;
-    private Material[] capitalMats;
-    private bool capitalWarmed;
-    private static readonly string[] CapitalColors = { "Red", "Grey", "Green", "Yellow" };
+    private GameObject carrierPrefab;
+    private GameObject[] mothershipPrefabs;
+    private bool bossWarmed;
+    /// <summary>Jackpot capital hulls used for the Mothership crosser (random pick per appearance).</summary>
+    private static readonly string[] MothershipShips = { "Meridian", "Sovereign" };
 
     /// <summary>Per-kill pickup drop chance (carrier always drops).</summary>
     private const float PickupDropChance = 0.20f;
@@ -53,32 +54,33 @@ public class EnemyWaveDirector : MonoBehaviour
     private void Awake()
     {
         manager = FindAnyObjectByType<GameManager>();
-        PreloadCapitalAssets();
+        PreloadBossAssets();
     }
 
-    /// <summary>Loads corvette prefab + colour materials once at startup so spawns never hitch on disk loads.</summary>
-    private void PreloadCapitalAssets()
+    /// <summary>Loads carrier + mothership prefabs once at startup so spawns never hitch on disk loads.</summary>
+    private void PreloadBossAssets()
     {
-        capitalPrefab = Resources.Load<GameObject>("Ships/F3Corvette");
-        capitalMats = new Material[CapitalColors.Length];
-        for (int i = 0; i < CapitalColors.Length; i++)
-            capitalMats[i] = Resources.Load<Material>("Ships/Materials/F3_" + CapitalColors[i] + "_URP");
+        carrierPrefab = Resources.Load<GameObject>("Ships/Ironhold");
+        mothershipPrefabs = new GameObject[MothershipShips.Length];
+        for (int i = 0; i < MothershipShips.Length; i++)
+            mothershipPrefabs[i] = Resources.Load<GameObject>("Ships/" + MothershipShips[i]);
     }
 
     /// <summary>Forces mesh upload + shader variant compilation during the wave intro, offscreen.</summary>
-    private System.Collections.IEnumerator WarmupCapital()
+    private System.Collections.IEnumerator WarmupBosses()
     {
-        if (capitalPrefab == null) yield break;
-        GameObject warm = Instantiate(capitalPrefab);
-        warm.transform.position = new Vector3(0f, -4.5f, 5f);
-        Renderer[] rends = warm.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < capitalMats.Length; i++)
+        var prefabs = new System.Collections.Generic.List<GameObject>();
+        if (carrierPrefab != null) prefabs.Add(carrierPrefab);
+        if (mothershipPrefabs != null)
+            foreach (GameObject p in mothershipPrefabs) if (p != null) prefabs.Add(p);
+        foreach (GameObject prefab in prefabs)
         {
-            if (capitalMats[i] != null)
-                foreach (Renderer rend in rends) rend.sharedMaterial = capitalMats[i];
+            GameObject warm = Instantiate(prefab);
+            warm.transform.position = new Vector3(0f, -4.5f, 5f);
+            yield return null;
+            Destroy(warm);
             yield return null;
         }
-        Destroy(warm);
     }
 
     private float SpeedScale => Mathf.Min(1.3f, 1f + (wave - 1) * 0.035f);
@@ -99,10 +101,10 @@ public class EnemyWaveDirector : MonoBehaviour
         carrierSpawnedThisWave = false;
         carrierMiniTimer = 5f;
         if (wave == 1) capitalTimer = 30f;
-        if (wave == 1 && !capitalWarmed)
+        if (wave == 1 && !bossWarmed)
         {
-            capitalWarmed = true;
-            StartCoroutine(WarmupCapital());
+            bossWarmed = true;
+            StartCoroutine(WarmupBosses());
         }
     }
 
@@ -194,7 +196,9 @@ public class EnemyWaveDirector : MonoBehaviour
             }
             Vector3 invPos = inv.transform.position;
             bool escaped = invPos.y < manager.BottomY - 1.3f ||
-                           (inv.TypeIndex == 4 && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f);
+                           (inv.TypeIndex == 4 && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f) ||
+                           (inv.IsFleeing && (invPos.y > manager.TopY + 1.3f ||
+                                              Mathf.Abs(invPos.x) > manager.HalfWidth + 1.5f));
             if (escaped)
             {
                 AllInvaders.RemoveAt(i);
@@ -273,16 +277,18 @@ public class EnemyWaveDirector : MonoBehaviour
 
     private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 4 ? 500 : (type == 3 ? 300 : 10)));
 
-    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, bool dropship = false, string shipName = null)
+    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, string shipName = null,
+        EnemyArchetype archetype = EnemyArchetype.Standard, int health = 1)
     {
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
         GameObject go = new GameObject("Enemy_t" + type + "_" + behavior);
         go.transform.SetParent(transform, false);
         go.transform.position = worldPos;
         Invader inv = go.AddComponent<Invader>();
-        inv.UseDropshipModel = dropship;
         inv.ShipPrefabName = shipName;
+        inv.Archetype = archetype;
         inv.Initialize(0, 0, type, PointsForType(type), TypeColors[type]);
+        if (health != 1) inv.SetHealth(health);
         inv.ManagerRef = manager;
         inv.Behavior = behavior;
         float descentFactor = (behavior == EnemyBehavior.Diver || type == 4) ? 1f : DescentSpeedFactor;
@@ -311,7 +317,10 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             int type = (i == count / 2) ? 0 : 1;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
-            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: type == 0 ? "Kestrel" : "Azurite");
+            bool isCenter = type == 0;
+            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: type == 0 ? "Kestrel" : "Azurite",
+                archetype: isCenter ? EnemyArchetype.ArmoredElite : EnemyArchetype.Standard,
+                health: isCenter ? (wave == 1 ? 2 : 3) : 1);
         }
     }
 
@@ -321,7 +330,8 @@ public class EnemyWaveDirector : MonoBehaviour
         centerX = Mathf.Clamp(centerX, -(manager.HalfWidth - 3.5f), manager.HalfWidth - 3.5f);
         float leaderY = manager.TopY + 0.8f;
 
-        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), 0, EnemyBehavior.Sine, 1.25f, shipName: "Kestrel");
+        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), 0, EnemyBehavior.Sine, 1.25f, shipName: "Kestrel",
+            archetype: EnemyArchetype.ArmoredElite, health: 3);
         leader.SineAmplitude = 0.35f;
         leader.SineFrequency = 0.8f;
         leader.SinePhase = 0f;
@@ -351,7 +361,9 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             int type = (i == count / 2 || i == count / 2 - 1) ? 1 : 2;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
-            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: "Starling");
+            bool shielded = wave >= 4 && Random.value < 0.25f;
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: "Starling",
+                archetype: shielded ? EnemyArchetype.Shielded : EnemyArchetype.Standard);
             inv.SineAmplitude = amp;
             inv.SineFrequency = 1.6f;
             inv.SinePhase = i * 0.6f;
@@ -366,7 +378,12 @@ public class EnemyWaveDirector : MonoBehaviour
         {
             float y = manager.TopY + 0.9f + i * 1.15f;
             int type = i == 0 ? 1 : (i == count - 1 ? 0 : 2);
-            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f, shipName: type == 0 ? "Hornet" : "Lancer");
+            bool isTailCoward = wave >= 3 && count > 1 && i == count - 1;
+            if (isTailCoward) type = 2;
+            string ship = isTailCoward ? "Dustwing" : (type == 0 ? "Hornet" : "Lancer");
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f, shipName: ship,
+                archetype: isTailCoward ? EnemyArchetype.Coward : EnemyArchetype.Standard,
+                health: isTailCoward ? 2 : 1);
             inv.WillDive = (i == 0);
             inv.DiveTriggerY = 2.2f;
         }
@@ -400,21 +417,17 @@ public class EnemyWaveDirector : MonoBehaviour
         float side = Random.value < 0.5f ? -1f : 1f;
         // Spawn just outside the view but INSIDE the side-exit despawn threshold (HalfWidth + 2.8).
         Vector3 pos = new Vector3(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
-        Invader inv = SpawnInvader(pos, 4, EnemyBehavior.Waypoint, 0.75f, shipName: "F3Corvette");
-        inv.Health = Mathf.Min(60, 36 + wave * 2);
-        capitalMaxHealth = inv.Health;
-        inv.HalfExtents = new Vector2(2.0f, 1.2f);
+        string mothershipName = MothershipShips[Random.Range(0, MothershipShips.Length)];
+        Invader inv = SpawnInvader(pos, 4, EnemyBehavior.Waypoint, 0.75f, shipName: mothershipName,
+            archetype: EnemyArchetype.Mothership, health: Mathf.Min(60, 36 + wave * 2));
+        capitalMaxHealth = inv.MaxHealth;
+        // Measured post-roll bounds: Meridian 5.00 x 1.77, Sovereign 5.00 x 1.98 (slight pad).
+        inv.HalfExtents = mothershipName == "Sovereign"
+            ? new Vector2(2.5f, 1.0f)
+            : new Vector2(2.5f, 0.9f);
 
-        int colorIndex = Random.Range(0, CapitalColors.Length);
-        Material mat = capitalMats != null && colorIndex < capitalMats.Length ? capitalMats[colorIndex] : null;
-        if (mat == null) mat = Resources.Load<Material>("Ships/Materials/F3_" + CapitalColors[colorIndex] + "_URP");
-        if (mat != null)
-        {
-            foreach (Renderer rend in inv.GetComponentsInChildren<Renderer>(true))
-                rend.sharedMaterial = mat;
-        }
-
-        inv.RollModel(side < 0f ? -90f : 90f);
+        // Nose-down prep + roll toward travel direction (verified in playtest screenshots).
+        inv.RollModel(side < 0f ? 90f : -90f);
         Vector3 exit = new Vector3(-side * (manager.HalfWidth + 3.5f), 3.8f, 0f);
         inv.SetWaypoints(new[] { exit });
 
@@ -426,15 +439,18 @@ public class EnemyWaveDirector : MonoBehaviour
 
     private void DropCapitalBombs(Vector3 center, bool spread)
     {
-        Vector3 origin = center + new Vector3(0f, -1.2f, 0f);
-        manager.LaunchBombAt(origin);
+        float dropY = capitalRef != null ? capitalRef.HalfExtents.y + 0.1f : 0.85f;
+        Vector3 origin = center + new Vector3(0f, -dropY, 0f);
+        Vector2 shipVel = capitalRef != null ? capitalRef.CurrentVelocity : Vector2.zero;
+        manager.LaunchBombAt(origin, shipVel);
         if (!spread) return;
         foreach (float ang in new[] { -12f, 12f })
         {
             Projectile bomb = manager.GetProjectile(ProjectileKind.EnemyBomb);
             float rad = ang * Mathf.Deg2Rad;
-            Vector2 vel = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad)) * manager.EnemyBombSpeed;
-            bomb.Launch(origin, vel, Vector3.one, 1f, 1, 0);
+            Vector2 vel = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad)) * (manager.EnemyBombSpeed * 0.62f);
+            bomb.Launch(origin, vel, Vector3.one, 1f, 1, 0, ProjectileStyle.EggBomb, 1f, 0f, 0f,
+                shipVel, manager.EnemyBombSpeed);
         }
     }
 
@@ -445,9 +461,10 @@ public class EnemyWaveDirector : MonoBehaviour
 
         float x = Random.Range(-2f, 2f);
         Vector3 pos = new Vector3(x, manager.TopY + 2.4f, 0f);
-        Invader inv = SpawnInvader(pos, 3, EnemyBehavior.Holder, 1.05f, dropship: true);
-        inv.Health = Mathf.Min(24, 12 + (wave - 1) * 2);
-        inv.HalfExtents = new Vector2(1.25f, 1.5f);
+        Invader inv = SpawnInvader(pos, 3, EnemyBehavior.Holder, 1.05f, shipName: "Ironhold",
+            archetype: EnemyArchetype.MotherCarrier, health: Mathf.Min(24, 12 + (wave - 1) * 2));
+        // Measured Ironhold bounds 1.52 x 3.75 (slight pad).
+        inv.HalfExtents = new Vector2(0.78f, 1.88f);
         inv.HoldY = 2.3f;
         inv.HoldTime = 14f;
         inv.ShootInterval = 1.6f;
@@ -464,8 +481,9 @@ public class EnemyWaveDirector : MonoBehaviour
         Vector3 c = carrierRef.transform.position;
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector3 pos = new Vector3(c.x + side * 0.7f, c.y - 1.4f, 0f);
-            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f, shipName: "Dustwing");
+            Vector3 pos = new Vector3(c.x + side * 0.5f, c.y - 1.6f, 0f);
+            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f, shipName: "Dustwing",
+                archetype: EnemyArchetype.Diver);
             Vector3 target = manager.Player != null
                 ? manager.Player.transform.position
                 : pos + Vector3.down * 5f;
@@ -482,7 +500,16 @@ public class EnemyWaveDirector : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             float x = centerX + (i - 1) * spacing;
-            Invader inv = SpawnInvader(new Vector3(x, manager.TopY + 1.0f, 0f), types[i], EnemyBehavior.Holder, 1.45f, shipName: types[i] == 0 ? "Bulwark" : "Sentry");
+            bool isCenter = i == 1;
+            EnemyArchetype arch = EnemyArchetype.Gunner;
+            int hp = 1;
+            if (isCenter)
+            {
+                if (wave % 2 == 1) { arch = EnemyArchetype.ArmoredElite; hp = 3; }
+                else arch = EnemyArchetype.Shielded;
+            }
+            Invader inv = SpawnInvader(new Vector3(x, manager.TopY + 1.0f, 0f), types[i], EnemyBehavior.Holder, 1.45f,
+                shipName: types[i] == 0 ? "Bulwark" : "Sentry", archetype: arch, health: hp);
             inv.HoldY = holdYs[i];
             inv.HoldTime = Random.Range(7f, 10f);
             inv.ShootInterval = Random.Range(1.5f, 2.2f);
@@ -498,7 +525,8 @@ public class EnemyWaveDirector : MonoBehaviour
         var candidates = new List<Invader>();
         foreach (Invader inv in AllInvaders)
         {
-            if (inv.Behavior == EnemyBehavior.Diver || inv.Behavior == EnemyBehavior.Holder) continue;
+            if (inv.Behavior == EnemyBehavior.Diver || inv.Behavior == EnemyBehavior.Holder ||
+                inv.Behavior == EnemyBehavior.Flee) continue;
             Vector3 p = inv.transform.position;
             if (p.y > manager.TopY) continue;
             bool blocked = false;
@@ -517,16 +545,33 @@ public class EnemyWaveDirector : MonoBehaviour
         if (candidates.Count == 0) return;
         Invader shooter = candidates[Random.Range(0, candidates.Count)];
         Vector3 sp = shooter.transform.position;
-        manager.LaunchBombAt(new Vector3(sp.x, sp.y - 0.55f, sp.z));
+        manager.LaunchBombAt(new Vector3(sp.x, sp.y - 0.55f, sp.z), shooter.CurrentVelocity);
+    }
+
+    /// <summary>Boss HUD exposure: capital mothership takes priority over the carrier.</summary>
+    public string BossName =>
+        capitalRef != null && capitalRef.IsAlive ? "MOTHERSHIP" :
+        carrierRef != null && carrierRef.IsAlive ? "MOTHER DREADNOUGHT" : "";
+
+    public float BossHealthFraction
+    {
+        get
+        {
+            Invader boss = capitalRef != null && capitalRef.IsAlive ? capitalRef :
+                           carrierRef != null && carrierRef.IsAlive ? carrierRef : null;
+            if (boss == null || boss.MaxHealth <= 0) return 0f;
+            return Mathf.Clamp01((float)boss.Health / boss.MaxHealth);
+        }
     }
 
     /// <summary>Applies one bullet hit. Returns true if the invader died.</summary>
-    public bool DamageInvader(Invader inv, Vector3 hitPos, int damage = 1)
+    public bool DamageInvader(Invader inv, Vector3 hitPos, int damage = 1,
+        float slowFactor = 1f, float slowDuration = 0f, Vector2 impactDir = default)
     {
         if (inv == null || !inv.IsAlive) return true;
         bool wasCarrier = inv.TypeIndex == 3;
         Vector3 center = inv.transform.position;
-        bool died = inv.TakeDamage(hitPos, damage);
+        bool died = inv.TakeDamage(hitPos, damage, slowFactor, slowDuration, impactDir);
         if (!died) return false;
 
         ExplodeInvader(inv, true);
@@ -538,6 +583,20 @@ public class EnemyWaveDirector : MonoBehaviour
             if (manager.Audio != null) manager.Audio.PlayExplosion();
         }
         return true;
+    }
+
+    /// <summary>Radial splash damage around a point (missile impacts). Iterates a copy because kills mutate AllInvaders.</summary>
+    public void DamageInvaderSplash(Vector3 center, float radius, int damage, Invader exclude)
+    {
+        if (radius <= 0f || manager == null) return;
+        var copy = new List<Invader>(AllInvaders);
+        foreach (Invader inv in copy)
+        {
+            if (inv == null || !inv.IsAlive || inv == exclude) continue;
+            Vector2 delta = (Vector2)(inv.transform.position - center);
+            if (delta.sqrMagnitude > radius * radius) continue;
+            DamageInvader(inv, inv.transform.position, damage);
+        }
     }
 
     public void ExplodeInvader(Invader inv, bool awardPoints)
@@ -553,22 +612,13 @@ public class EnemyWaveDirector : MonoBehaviour
             if (awardPoints)
             {
                 if (manager.Audio != null) manager.Audio.PlayInvaderHit();
-                manager.AddScore(inv.Points);
+                int totalPoints = inv.Points + (inv.Archetype == EnemyArchetype.Coward && inv.IsFleeing ? 20 : 0);
+                manager.AddScore(totalPoints);
+                manager.SpawnFloatingScore(inv.transform.position, totalPoints, inv.DisplayColor);
 
                 bool guaranteed = inv.TypeIndex == 3 || inv.TypeIndex == 4; // carrier + capital always drop
                 if (guaranteed || Random.value < PickupDropChance)
-                {
-                    if (Random.value < WeaponDropShare)
-                    {
-                        WeaponType[] weaponPool = { WeaponType.Pulse, WeaponType.Lightning, WeaponType.Pierce };
-                        WeaponType dropWeapon = weaponPool[Random.Range(0, weaponPool.Length)];
-                        manager.SpawnPickup(inv.transform.position, PickupType.Weapon, dropWeapon);
-                    }
-                    else
-                    {
-                        manager.SpawnPickup(inv.transform.position, PickupType.Life);
-                    }
-                }
+                    manager.RollGiftDrop(inv.transform.position);
             }
             else if (manager.Audio != null)
             {

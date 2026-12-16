@@ -5,9 +5,11 @@ using UnityEngine.InputSystem;
 public enum WeaponType
 {
     Blaster,
-    Pulse,
-    Lightning,
-    Pierce
+    MachineGun,
+    LightningGun,
+    NeutronLance,
+    Missiles,
+    Laser
 }
 
 /// <summary>
@@ -35,12 +37,18 @@ public class PlayerController : MonoBehaviour
     };
     public bool IsAlive { get; private set; }
     public bool Invulnerable { get; private set; }
+    /// <summary>Smoothed actual lateral velocity (units/s); projectiles inherit a per-style fraction of it.</summary>
+    public Vector2 CurrentVelocity { get; private set; }
     public readonly Vector2 HalfExtents = new Vector2(0.80f, 0.42f);
 
     private GameManager manager;
     private Transform model;
     private Quaternion modelBaseRotation = Quaternion.identity;
     private Vector3 modelBaseScale = Vector3.one;
+    private Vector3 modelBaseLocalPosition = Vector3.zero;
+    private float recoilOffset;
+    private float recoilPitch;
+    private int volleyCounter;
     private const string PlayerShipName = "Thresher";
     private Transform flame;
     private InputActionMap actionMap;
@@ -49,6 +57,12 @@ public class PlayerController : MonoBehaviour
     private float fireCooldown;
     private float banking;
     private LightningEffect lightning;
+    private BeamEffect beam;
+    private bool laserActive;
+    private float laserImpactTimer;
+    private float laserShakeTimer;
+    private readonly System.Collections.Generic.Dictionary<Invader, float> laserDamage =
+        new System.Collections.Generic.Dictionary<Invader, float>();
 
     private void Awake()
     {
@@ -64,6 +78,12 @@ public class PlayerController : MonoBehaviour
             GameObject go = new GameObject("LightningEffect");
             lightning = go.AddComponent<LightningEffect>();
             lightning.Build();
+        }
+        if (beam == null)
+        {
+            GameObject beamGo = new GameObject("BeamEffect");
+            beam = beamGo.AddComponent<BeamEffect>();
+            beam.Build();
         }
     }
 
@@ -122,6 +142,7 @@ public class PlayerController : MonoBehaviour
         {
             modelBaseRotation = model.localRotation;
             modelBaseScale = model.localScale;
+            modelBaseLocalPosition = model.localPosition;
             return;
         }
         model = MaterialFactory.Child("Model", transform);
@@ -154,6 +175,7 @@ public class PlayerController : MonoBehaviour
         model.localScale = Vector3.one * 1.25f;
         modelBaseRotation = model.localRotation;
         modelBaseScale = model.localScale;
+        modelBaseLocalPosition = model.localPosition;
     }
 
     private void Update()
@@ -169,59 +191,242 @@ public class PlayerController : MonoBehaviour
         float inputX = 0f;
         if (moveAction != null) inputX = Mathf.Clamp(moveAction.ReadValue<Vector2>().x, -1f, 1f);
 
+        float dtMove = Time.deltaTime;
         Vector3 pos = transform.position;
-        pos.x += inputX * MoveSpeed * Time.deltaTime;
+        float prevX = pos.x;
+        pos.x += inputX * MoveSpeed * dtMove;
         float limit = manager.HalfWidth - 0.65f;
         pos.x = Mathf.Clamp(pos.x, -limit, limit);
         pos.y = manager.PlayerStartY;
         transform.position = pos;
 
+        if (dtMove > 0f)
+        {
+            Vector2 instant = new Vector2((pos.x - prevX) / dtMove, 0f);
+            CurrentVelocity = Vector2.Lerp(CurrentVelocity, instant, 0.5f);
+        }
+        else
+        {
+            CurrentVelocity = Vector2.zero;
+        }
+
+        // Recoil decay (position kick down + pitch kick, applied to the model).
+        if (recoilOffset > 0.001f || recoilPitch > 0.01f)
+        {
+            float decay = Mathf.Exp(-10f * dtMove);
+            recoilOffset *= decay;
+            recoilPitch *= decay;
+            if (recoilOffset < 0.001f) recoilOffset = 0f;
+            if (recoilPitch < 0.01f) recoilPitch = 0f;
+        }
+        else
+        {
+            recoilOffset = 0f;
+            recoilPitch = 0f;
+        }
+
         banking = Mathf.Lerp(banking, inputX, Time.deltaTime * 10f);
         if (model != null)
-            model.localRotation = modelBaseRotation * Quaternion.Euler(0f, banking * 16f, -banking * 9f);
+        {
+            model.localRotation = modelBaseRotation * Quaternion.Euler(0f, banking * 16f, -banking * 9f + recoilPitch);
+            model.localPosition = modelBaseLocalPosition + new Vector3(0f, -recoilOffset, 0f);
+        }
 
         fireCooldown -= Time.deltaTime;
-        if (fireCooldown <= 0f && fireAction != null && fireAction.WasPressedThisFrame())
+        if (fireAction == null) return;
+        if (Time.timeScale <= 0f)
+        {
+            if (laserActive) StopLaserFx();
+            return;
+        }
+        if (CurrentWeapon == WeaponType.Laser)
+        {
+            if (fireAction.IsPressed())
+                FireLaser(transform.position + new Vector3(0f, 0.78f, -0.1f), Time.deltaTime);
+            else if (laserActive)
+                StopLaserFx();
+        }
+        else if (fireCooldown <= 0f && fireAction.WasPressedThisFrame())
+        {
             TryFire();
+        }
     }
 
     private void TryFire()
     {
-        if (manager.CountActiveBullets() >= MaxActiveBullets) return;
+        // Hitscan/beam weapons spawn no projectiles and bypass the bullet cap.
+        bool hitscan = CurrentWeapon == WeaponType.LightningGun || CurrentWeapon == WeaponType.Laser;
+        if (!hitscan && manager.CountActiveBullets() >= MaxActiveBullets) return;
         Vector3 nose = transform.position + new Vector3(0f, 0.78f, -0.1f);
         int lvl = Mathf.Clamp(ShotLevel, 1, MaxShotLevel);
         switch (CurrentWeapon)
         {
-            case WeaponType.Pulse: FirePulse(nose, lvl); break;
-            case WeaponType.Lightning: FireLightning(nose, lvl); break;
-            case WeaponType.Pierce: FirePierce(nose, lvl); break;
+            case WeaponType.MachineGun: FireMachineGun(nose, lvl); break;
+            case WeaponType.LightningGun: FireLightning(nose, lvl); break;
+            case WeaponType.NeutronLance: FireNeutronLance(nose, lvl); break;
+            case WeaponType.Missiles: FireMissiles(nose, lvl); break;
+            case WeaponType.Laser: FireLaser(nose, 0f); break;
             default: FireBlaster(nose, lvl); break;
         }
+    }
+
+    private void AddRecoil(float amount)
+    {
+        recoilOffset = Mathf.Min(0.18f, recoilOffset + amount);
+        recoilPitch = Mathf.Min(6f, recoilPitch + amount * 30f);
+    }
+
+    private static Vector2 RotateDeg(Vector2 v, float deg)
+    {
+        float rad = deg * Mathf.Deg2Rad;
+        float c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+        return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
     }
 
     private void FireBlaster(Vector3 nose, int lvl)
     {
         float[] angles = FanAngles[lvl - 1];
+        Vector3 centerEmit = nose;
         foreach (float angle in angles)
         {
+            float t = Mathf.Clamp(angle / 20f, -1f, 1f);
+            Vector3 emit = nose + new Vector3(t * 0.62f, -Mathf.Abs(t) * 0.5f, 0f);
+            if (Mathf.Approximately(angle, 0f)) centerEmit = emit;
+            float spd = manager.PlayerBulletSpeed * (1f + Random.Range(-0.015f, 0.015f));
             Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
-            bullet.Launch(nose, manager.PlayerBulletSpeed, angle);
+            bullet.Launch(emit, spd, angle + Random.Range(-0.25f, 0.25f), CurrentVelocity);
         }
         fireCooldown = 0.28f;
+        AddRecoil(0.05f);
+        if (manager != null)
+        {
+            manager.SpawnMuzzleFlash(centerEmit, WeaponInfo.ColorFor(WeaponType.Blaster), Vector2.up);
+            manager.SpawnMuzzleSmoke(centerEmit, Vector2.up);
+        }
         if (manager.Audio != null) manager.Audio.PlayPlayerShoot();
     }
 
-    private void FirePulse(Vector3 nose, int lvl)
+    private void FireMachineGun(Vector3 nose, int lvl)
     {
+        volleyCounter++;
         float speed = manager.PlayerBulletSpeed + 2f;
         float[] offsets = lvl <= 1 ? new[] { 0f }
             : lvl <= 3 ? new[] { -0.18f, 0.18f }
             : new[] { -0.24f, 0f, 0.24f };
+        Vector3 primaryEmit = nose;
+        bool first = true;
         foreach (float offset in offsets)
-            LaunchBullet(nose + new Vector3(offset, 0f, 0f), Vector2.up * speed,
-                Vector3.one * 0.85f, 0.85f, 1, 0);
+        {
+            Vector3 emit;
+            if (Mathf.Approximately(offset, 0f))
+                emit = nose + new Vector3(volleyCounter % 2 == 0 ? 0.3f : -0.3f, -0.25f, 0f);
+            else
+                emit = nose + new Vector3(offset * 2.2f, -0.3f, 0f);
+            if (first) { primaryEmit = emit; first = false; }
+            float spd = speed * (1f + Random.Range(-0.03f, 0.03f));
+            Vector2 vel = RotateDeg(Vector2.up * spd, Random.Range(-0.6f, 0.6f));
+            LaunchBullet(emit, vel,
+                Vector3.one * 0.85f, 0.85f, 1, 0, ProjectileStyle.Pea, 1f, 0f, 0f);
+        }
         fireCooldown = Mathf.Max(0.07f, 0.13f - 0.012f * (lvl - 1));
+        AddRecoil(0.018f);
+        if (manager != null)
+        {
+            manager.SpawnMuzzleFlash(primaryEmit, WeaponInfo.ColorFor(WeaponType.MachineGun), Vector2.up);
+            if (volleyCounter % 3 == 0) manager.SpawnMuzzleSmoke(primaryEmit, Vector2.up);
+        }
         if (manager.Audio != null) manager.Audio.PlayPulseShoot();
+    }
+
+    private void FireMissiles(Vector3 nose, int lvl)
+    {
+        int count = lvl >= 3 ? 2 : 1;
+        for (int i = 0; i < count; i++)
+        {
+            float side = count == 1 ? 0f : (i == 0 ? -0.35f : 0.35f);
+            float ang = count == 1 ? 0f : (i == 0 ? -10f : 10f);
+            float rad = ang * Mathf.Deg2Rad;
+            // Soft launch at 5.5 u/s; the Missile motion profile thrusts it to ~13 cruise.
+            Vector2 vel = RotateDeg(new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)) * 5.5f, Random.Range(-2f, 2f));
+            LaunchBullet(nose + new Vector3(side, -0.1f, 0f), vel,
+                Vector3.one, 1f, 2, 0, ProjectileStyle.Missile, 1f, 0f, 1.25f);
+        }
+        fireCooldown = count == 1 ? 0.60f : 0.75f;
+        AddRecoil(0.13f);
+        if (manager != null)
+        {
+            manager.SpawnMuzzleFlash(nose, WeaponInfo.ColorFor(WeaponType.Missiles), Vector2.up);
+            manager.SpawnMuzzleSmoke(nose, Vector2.up);
+        }
+        if (manager.Audio != null) manager.Audio.PlayMissileLaunch();
+    }
+
+    private void FireLaser(Vector3 nose, float dt)
+    {
+        if (beam == null) return;
+        if (!laserActive)
+        {
+            laserActive = true;
+            laserImpactTimer = 0f;
+            laserShakeTimer = 0f;
+            if (manager != null && manager.Audio != null) manager.Audio.StartLaser();
+        }
+        float endpointTop = manager != null ? manager.TopY + 0.5f : nose.y + 8f;
+        bool hitAny = false;
+        if (manager != null && manager.Director != null && dt > 0f)
+        {
+            // Prune accumulator entries for dead/gone invaders.
+            var stale = new System.Collections.Generic.List<Invader>();
+            foreach (var kv in laserDamage)
+                if (kv.Key == null || !kv.Key.IsAlive) stale.Add(kv.Key);
+            foreach (Invader s in stale) laserDamage.Remove(s);
+
+            var all = manager.Director.AllInvaders;
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                Invader inv = all[i];
+                if (inv == null || !inv.IsAlive) continue;
+                Vector3 ip = inv.transform.position;
+                if (ip.y + inv.HalfExtents.y < nose.y) continue;
+                if (Mathf.Abs(ip.x - nose.x) > inv.HalfExtents.x + 0.32f) continue;
+                hitAny = true;
+                endpointTop = Mathf.Max(endpointTop, ip.y + inv.HalfExtents.y);
+                if (inv.IsShielded) continue;
+                float acc = (laserDamage.TryGetValue(inv, out float v) ? v : 0f) + 7f * dt;
+                while (acc >= 1f && inv.IsAlive)
+                {
+                    acc -= 1f;
+                    manager.Director.DamageInvader(inv, ip, 1);
+                }
+                if (inv.IsAlive) laserDamage[inv] = acc;
+                else laserDamage.Remove(inv);
+            }
+        }
+        Vector3 endpoint = new Vector3(nose.x, endpointTop, nose.z);
+        beam.SetBeam(nose, endpoint);
+        if (hitAny)
+        {
+            laserImpactTimer -= dt;
+            if (laserImpactTimer <= 0f)
+            {
+                laserImpactTimer = 0.06f;
+                if (manager != null) manager.SpawnHitSparks(endpoint, WeaponInfo.ColorFor(WeaponType.Laser), 0.8f);
+            }
+            laserShakeTimer -= dt;
+            if (laserShakeTimer <= 0f && manager != null)
+            {
+                laserShakeTimer = 0.1f;
+                manager.AddCameraShake(0.015f);
+            }
+        }
+    }
+
+    public void StopLaserFx()
+    {
+        if (beam != null) beam.Hide();
+        laserActive = false;
+        laserDamage.Clear();
+        if (manager != null && manager.Audio != null) manager.Audio.StopLaser();
     }
 
     private void FireLightning(Vector3 nose, int lvl)
@@ -259,6 +464,7 @@ public class PlayerController : MonoBehaviour
         }
 
         if (lightning != null) lightning.Strike(points);
+        AddRecoil(0.03f);
         fireCooldown = Mathf.Max(0.34f, 0.55f - 0.04f * (lvl - 1));
         if (manager.Audio != null) manager.Audio.PlayZap();
     }
@@ -282,22 +488,33 @@ public class PlayerController : MonoBehaviour
         return best;
     }
 
-    private void FirePierce(Vector3 nose, int lvl)
+    private void FireNeutronLance(Vector3 nose, int lvl)
     {
-        LaunchBullet(nose, Vector2.up * 16f, new Vector3(0.7f, 1.6f, 0.7f), 0.85f, 1, lvl);
+        Vector2 vel = RotateDeg(Vector2.up * (16f * (1f + Random.Range(-0.01f, 0.01f))), Random.Range(-0.3f, 0.3f));
+        LaunchBullet(nose, vel, new Vector3(0.7f, 1.6f, 0.7f), 0.6f, 1, lvl,
+            ProjectileStyle.Orb, 0.55f, 1.25f, 0f);
         fireCooldown = 0.3f;
-        if (manager.Audio != null) manager.Audio.PlayPulseShoot();
+        AddRecoil(0.09f);
+        if (manager != null)
+        {
+            manager.SpawnMuzzleFlash(nose, WeaponInfo.ColorFor(WeaponType.NeutronLance), Vector2.up);
+            manager.SpawnMuzzleSmoke(nose, Vector2.up);
+        }
+        if (manager.Audio != null) manager.Audio.PlayNeutronShoot();
     }
 
     private void LaunchBullet(Vector3 pos, Vector2 velocity, Vector3 modelScale,
-        float extentsScale, int damage, int pierce)
+        float extentsScale, int damage, int pierce, ProjectileStyle style,
+        float slowFactor, float slowDuration, float splashRadius)
     {
         Projectile bullet = manager.GetProjectile(ProjectileKind.PlayerBullet);
-        bullet.Launch(pos, velocity, modelScale, extentsScale, damage, pierce);
+        bullet.Launch(pos, velocity, modelScale, extentsScale, damage, pierce,
+            style, slowFactor, slowDuration, splashRadius, CurrentVelocity, 0f);
     }
 
     public void SetWeapon(WeaponType weapon)
     {
+        if (weapon != CurrentWeapon && CurrentWeapon == WeaponType.Laser) StopLaserFx();
         CurrentWeapon = weapon;
     }
 
@@ -312,6 +529,7 @@ public class PlayerController : MonoBehaviour
         if (!IsAlive || Invulnerable) return false;
         IsAlive = false;
         ShotLevel = 1;
+        StopLaserFx();
         if (manager != null)
         {
             manager.SpawnExplosion(transform.position, new Color(1f, 0.6f, 0.2f), 1.8f);
@@ -339,6 +557,7 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void ResetForNewGame()
     {
+        StopLaserFx();
         StopAllCoroutines(); // cancel any respawn blink still in progress
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
         transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
@@ -346,12 +565,21 @@ public class PlayerController : MonoBehaviour
         ShotLevel = 1;
         CurrentWeapon = WeaponType.Blaster;
         Invulnerable = false;
-        if (model != null) model.gameObject.SetActive(true);
+        CurrentVelocity = Vector2.zero;
+        recoilOffset = 0f;
+        recoilPitch = 0f;
+        volleyCounter = 0;
+        if (model != null)
+        {
+            model.gameObject.SetActive(true);
+            model.localPosition = modelBaseLocalPosition;
+        }
         gameObject.SetActive(true);
     }
 
     public void HideForRespawn()
     {
+        StopLaserFx();
         IsAlive = false;
         gameObject.SetActive(false);
     }

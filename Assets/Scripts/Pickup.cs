@@ -19,20 +19,12 @@ public class Pickup : MonoBehaviour
     public WeaponType Weapon;
     public bool IsActivePickup => gameObject.activeSelf;
 
-    public static Color ColorFor(WeaponType weapon)
-    {
-        switch (weapon)
-        {
-            case WeaponType.Pulse: return new Color(0.3f, 0.85f, 1f);
-            case WeaponType.Lightning: return new Color(1f, 0.98f, 0.75f);
-            case WeaponType.Pierce: return new Color(0.75f, 0.4f, 1f);
-            default: return new Color(1f, 0.6f, 0.15f);
-        }
-    }
+    public static Color ColorFor(WeaponType weapon) => WeaponInfo.ColorFor(weapon);
     public readonly Vector2 HalfExtents = new Vector2(0.35f, 0.35f);
 
     private GameManager manager;
     private Transform model;
+    private GameObject halo;
     private float age;
     private float baseX;
 
@@ -73,6 +65,26 @@ public class Pickup : MonoBehaviour
             MaterialFactory.Part(PrimitiveType.Sphere, "Core", model, new Vector3(0f, 0.16f, -0.08f),
                 Vector3.one * 0.16f, coreMat);
         }
+        BuildHalo();
+    }
+
+    private void BuildHalo()
+    {
+        if (halo != null) return;
+        Texture2D tex = FxTextures.Get("light_01");
+        if (tex == null) return;
+        GameObject go = new GameObject("Halo");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = new Vector3(0f, 0f, -0.25f);
+        go.transform.localScale = Vector3.one * 0.55f;
+        Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+            new Vector2(0.5f, 0.5f), 128f);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        Color tint = Type == PickupType.Life ? new Color(0.3f, 1f, 0.45f, 0.35f) : ColorFor(Weapon) * new Color(1f, 1f, 1f, 0.4f);
+        sr.color = tint;
+        sr.sortingOrder = 4;
+        halo = go;
     }
 
     public void DropFrom(Vector3 position)
@@ -112,6 +124,11 @@ public class Pickup : MonoBehaviour
             model.Rotate(0f, 0f, spinSpeed * dt);
             float pulse = 1f + Mathf.Sin(age * 6f) * 0.08f;
             model.localScale = Vector3.one * pulse;
+        }
+        if (halo != null)
+        {
+            float hp = 0.55f * (1f + Mathf.Sin(age * 6f) * 0.12f);
+            halo.transform.localScale = Vector3.one * hp;
         }
 
         if (manager.CheckPickupCollect(this)) return;

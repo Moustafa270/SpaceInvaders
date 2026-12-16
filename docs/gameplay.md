@@ -72,17 +72,34 @@ explosion tint are by **type index** (0 squid-elite 30, 1 crab 20, 2 octopus
 | Dive column | `DiveColumn` → `Diver` | Vertical file; bottom ship snapshots your x at trigger height (y 2.2) and kamikazes (accelerates 9 u/s², cap 7) | Lancer (+Hornet tail) |
 | Corner sweepers | `Waypoint` | Enter diagonally from a top corner, straighten, exit bottom | Nightjar |
 | Holders | `Holder` | Descend to a hold band, strafe (sin) shooting on a short timer, resume after 7–10s | Sentry sides, Bulwark centre (elite) |
-| Carrier (wave 3+, 1/wave) | `Holder` + spawner | Holds at y 2.3 for 14s, launches 2 divers from its hatch every 6s (cap 14 alive), HP 12+2/wave (cap 24) | Dropship R35 prefab (primitive fallback) |
-| Capital ship (wave 2+) | `Waypoint` across the top | Slow side-to-side crossing at y 3.8, bomb spreads (3-way below half HP), smoke below half HP, HP 36+2/wave (cap 60) | F3 Corvette, random colour |
+| Carrier (wave 3+, 1/wave) | `Holder` + spawner | Holds at y 2.3 for 14s, launches 2 divers from its hatch every 6s (cap 14 alive), HP 12+2/wave (cap 24) | Ironhold (Jackpot capital, bounds-fit 1.52×3.75, primitive fallback) |
+| Capital ship (wave 2+) | `Waypoint` across the top | Slow side-to-side crossing at y 3.8, bomb spreads (3-way below half HP), smoke below half HP, HP 36+2/wave (cap 60) | Meridian or Sovereign (random per appearance, bounds-fit 5.0 long) |
 
 Enemy shooting is from the front-most invader candidates (no ally directly
 below within 0.55 units in x), on `BombInterval =
-max(0.45, 1.15 − 0.12·(wave−1))` seconds, randomized per shot. Divers and
-holders are excluded from that pick (holders shoot on their own timer).
+max(0.45, 1.15 − 0.12·(wave−1))` seconds, randomized per shot. Divers, holders,
+and fleeing cowards are excluded from that pick (holders shoot on their own
+timer).
 
-The **Mystery UFO** is a separate bonus crosser (manager-scheduled every
-18–28s when ≤50 invaders are alive): 1 HP, worth a random 50/100/150/200/300,
-warbling beeps while active, crosses at the very top (y 4.42).
+**Archetypes** (`EnemyArchetype`, layered over type index/ship — Chicken
+Invaders-style personalities without chickens):
+
+- **ArmoredElite** (Line centre, Vee leader, Holder centre on odd waves):
+  HP 3 (2 on wave 1). Each surviving hit cracks a stage: debris burst,
+  hitbox ×0.92, speed ×1.15.
+- **Shielded** (25% of Sine ships from wave 4; Holder centre on even waves):
+  bubble cycle 2.0s up / 1.6s down. While up, bullets are consumed with clang
+  + sparks and deal no damage; Lightning chains through dealing 0.
+- **Coward** (Dive-column tail from wave 3, HP 2): first non-lethal hit makes
+  it flee up to a top corner and escape (counts as cleared). Killing it while
+  fleeing pays +20 bonus.
+- **MotherCarrier / Mothership:** carrier/capital bosses; HUD boss bar shows
+  the active boss. Multi-HP enemies smoke when damaged (below max HP).
+
+The **Mystery UFO** ("Gift Saucer") is a separate bonus crosser
+(manager-scheduled every 18–28s when ≤50 invaders are alive): 1 HP, worth a
+random 50/100/150/200/300, warbling beeps while active, crosses at the very
+top (y 4.42), and drops a guaranteed gift (75% weapon / 25% life) on kill.
 
 ## Weapons
 
@@ -92,25 +109,35 @@ weapon pickup of the *current* type converts to +200 points.
 
 | Weapon | Pattern | Cooldown | Level scaling |
 |---|---|---|---|
-| **Blaster** (starter) | Centre-spawn fan volley (±7°/±12°/±5°,±16°/±10°,±20° by level) | 0.28s | Bullet count 1→5 |
-| **Pulse** | Parallel streams (offsets ±0.18, then ±0.24 + centre) | 0.13s → 0.07s | Stream count 1→3, shrinking cooldown |
-| **Lightning** | Hitscan chain-zap (no projectile): nearest enemy within 12u of the nose, chains to nearest unstruck within 3.2u of the previous target | 0.55s → 0.34s (fizzle 0.15s) | Chain length = level+1 targets; damage starts at level+1, decays 1 per hop (min 1) |
-| **Pierce** | Thin lance, speed 16 | 0.30s | Passes through `level` invaders |
+| **Blaster** (starter) | Fan volley from separated emitters (centre nose, wings for side streams); ±7°/±12°/±5°,±16°/±10°,±20° by level, ±0.25° jitter, ±1.5% speed variance, slight drag, ~10% of ship strafe velocity inherited, rolling tracer streaks | 0.28s | Bullet count 1→5 |
+| **Machine Gun** | Parallel pea streams from alternating emitters (offsets ±0.18, then ±0.24 + centre), ±0.6° spread, ±3% speed variance, ~8% strafe inheritance | 0.13s → 0.07s | Stream count 1→3, shrinking cooldown |
+| **Lightning Gun** | Hitscan chain-zap (no projectile): nearest enemy within 12u of the nose, chains to nearest unstruck within 3.2u of the previous target | 0.55s → 0.34s (fizzle 0.15s) | Chain length = level+1 targets; damage starts at level+1, decays 1 per hop (min 1) |
+| **Neutron Lance** | Piercing plasma orb, speed 16, slight drag, decaying lateral wobble, distance-spaced drifting trail; applies slow (×0.55 speed, 1.25s) on hit | 0.30s | Passes through `level` invaders |
+| **Missiles** | Soft launch ~5.5 u/s thrusting to ~13 cruise, homing with lead pursuit and ramping turn rate (2.2→4.5 rad/s, retargets on death), attached tail exhaust/smoke particles, damage 2, splash 1.25u/1 dmg | 0.60s (1) / 0.75s (2) | 1 missile lvl 1–2, twin launch lvl 3–5 |
+| **Laser** | Hold-to-fire continuous piercing beam (no projectile, no heat) | — (per-frame tick) | 7 DPS to every invader in the beam column; damage banked per target |
 
-Firing is gated by the active-bullet cap (15) even for Lightning (it spawns
-no projectiles, but the gate in `TryFire` still applies — a known quirk: at
-15 bullets in flight Lightning also can't fire).
+Hitscan weapons (Lightning Gun, Laser) bypass the active-bullet cap (15);
+projectile weapons are gated by it.
 
-Bullets are pooled projectiles with per-launch `Damage`, `PierceRemaining`,
-model scale, and hitbox scale. No homing weapon exists. Enemy bombs are pooled
-vertical projectiles (capital spreads reuse the angled general launch).
+Bullets are pooled projectiles with per-launch `Style` (Bullet/Pea/Orb/
+Missile/EggBomb models), `Damage`, `PierceRemaining`, slow fields, model
+scale, and hitbox scale. Motion is integrated per style inside the swept
+substeps (gravity/drag/thrust/wobble profiles in `Projectile`), and shots
+inherit a fraction of the shooter's velocity. Enemy bombs are pooled
+plasma eggs: they inherit ~85% of the firing ship's velocity, start at 62%
+of the wave terminal speed, and accelerate under gravity + quadratic drag
+toward that terminal speed (5.2–7.5 u/s by wave), tumbling with a smoke
+trail. Firing also kicks the player model (recoil). Weapon names/colours
+live in one table (`WeaponInfo` in `WeaponDefinition.cs`).
 
 ## Pickups
 
 - **Drop roll** on any bullet kill (`ExplodeInvader` with points awarded):
   carrier and capital always drop; others roll `PickupDropChance = 20%`.
-  Of drops, `WeaponDropShare = 75%` are weapons (random of Pulse/Lightning/
-  Pierce), the rest are Life. Collision deaths (kamikaze) never drop.
+  Of drops, `WeaponDropShare = 75%` are weapons (random of Machine Gun /
+  Lightning Gun / Neutron Lance / Missiles / Laser), the rest are Life.
+  Collision deaths (kamikaze) never drop. The shard roll lives in
+  `GameManager.RollGiftDrop`, shared with the UFO's guaranteed gift.
 - **Behavior:** falls at 2.2 u/s with sinusoidal sway (±0.4) and spin/pulse;
   despawns below the screen. Collected by AABB overlap with the player
   (even while invulnerable from respawn blink).
@@ -127,7 +154,8 @@ rebuild them cleanly):
 - **Move:** `Vector2` composites on WASD and arrow keys, plus gamepad
   left stick; only the x component is used (rail movement, clamped to
   `±(HalfWidth − 0.65)`), with banking tilt derived from input.
-- **Fire:** Space / gamepad South / mouse left button.
+- **Fire:** Space / gamepad South / mouse left button. Semi-automatic weapons
+  fire on press; the **Laser is hold-to-fire** (beam + hum while held).
 - **Pause/Restart** are read directly from `Keyboard.current` in
   `GameManager.Update` (Esc/P pause, R restart in any state).
 
@@ -140,11 +168,13 @@ without removing the code-built map first.
 Built entirely in code (`HUD.cs`, legacy UI `Text`, dynamic OS font):
 score (top-left), hi-score (top-centre), wave (top-right), lives
 (bottom-left), weapon readout `NAME ×level` colour-coded per weapon
-(bottom-right), controls hint (bottom-centre), and centre banner messages
-(waves, pause, game over). `CanvasScaler` references 1920×1080.
+(bottom-right), boss HP bar with name (top-centre, only while a boss is
+active), controls hint (bottom-centre), and centre banner messages
+(waves, pause, game over). `CanvasScaler` references 1920×1080. Kills also
+spawn floating `+points` world-space popups (`FloatingText` pool).
 
 ## Scoring reference
 
 Squid-elite 30 · crab 20 · octopus 10 · carrier 300 · capital 500 ·
-UFO random {50, 100, 150, 200, 300} · capped weapon pickup conversion +200 ·
-extra life (once per run) at 1500.
+coward fleeing bonus +20 · UFO random {50, 100, 150, 200, 300} ·
+capped weapon pickup conversion +200 · extra life (once per run) at 1500.

@@ -49,6 +49,8 @@ primitives — they read better than models at this size.
   carrier variant prefab (`Assets/Resources/CarrierDropship.prefab`, landing
   gear hidden, scale 0.24, nose-down). Game code loads it via Resources and
   falls back to a primitive carrier model when the pack is absent (fresh clone).
+  RETIRED as carrier boss in favour of the Jackpot Ironhold; prepared
+  derivative removed from Resources/, source pack kept local-only.
 - **JackpotAssets FreeShipPack** (13 ships) — LOCAL ONLY, gitignored
   (`Assets/JackpotAssets/`): Asset Store pack, same handling as R35 above.
   Prepared variants in `Assets/Resources/Ships/` (demo scripts stripped,
@@ -56,7 +58,10 @@ primitives — they read better than models at this size.
   Azurite (line/vee wings), Kestrel (vee leader/line centre), Starling
   (sine), Lancer (dive), Hornet (dive tail), Nightjar (sweep), Sentry +
   Bulwark (holders), Dustwing (carrier minis), Thresher (player). Capitals
-  Ironhold/Meridian/Sovereign unused (reserved as future bosses). Code falls
+  Ironhold/Meridian/Sovereign prepped as bosses (bounds-fit to their
+  hitboxes, recentered, nose-down Euler (90,180,0) like the other ships):
+  Ironhold = MotherCarrier (1.52×3.75), Meridian (1.77×5.00) and Sovereign
+  (1.98×5.00) = alternating Mothership crossers. Code falls
   back to primitive models when the pack is absent (fresh clone).
 - **F3 Corvette** (Asset Store) — LOCAL ONLY, gitignored (`Assets/F3_Corvette/`).
   Prep done locally: kept one FBX (Red), downscaled the used PBR maps
@@ -66,6 +71,8 @@ primitives — they read better than models at this size.
   capital prefab (`Assets/Resources/Ships/F3Corvette.prefab`, length-normalized
   to 4.5, dorsal pose). Hostile top-crosser boss in game; random colour per
   appearance; primitive fallback when absent (fresh clone).
+  RETIRED as mothership in favour of the Jackpot Meridian/Sovereign;
+  prepared derivative + colour materials removed from Resources/.
 - **Kenney Planets 1.0** (2022, Kenney.nl) — CC0 (attribution not required,
   credited voluntarily). Used: all 10 finished planets
   (`planet00.png`–`planet09.png`, 1280×1280, transparent) copied to

@@ -14,6 +14,9 @@ public class HUD : MonoBehaviour
     private Text shotText;
     private Text messageText;
     private Text subMessageText;
+    private GameObject bossRoot;
+    private RectTransform bossFill;
+    private Text bossNameText;
 
     private void Awake()
     {
@@ -49,6 +52,35 @@ public class HUD : MonoBehaviour
         CreateText("HintText", font, 22, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerCenter,
             new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1100f, 44f))
             .text = "A/D or ←/→ move · SPACE fire · ESC pause · R restart";
+
+        // Boss HP bar (top-center, below hi-score).
+        bossRoot = new GameObject("BossBar");
+        bossRoot.transform.SetParent(transform, false);
+        RectTransform brt = bossRoot.AddComponent<RectTransform>();
+        brt.anchorMin = new Vector2(0.5f, 1f);
+        brt.anchorMax = new Vector2(0.5f, 1f);
+        brt.pivot = new Vector2(0.5f, 1f);
+        brt.anchoredPosition = new Vector2(0f, -92f);
+        brt.sizeDelta = new Vector2(520f, 22f);
+        Image bg = bossRoot.AddComponent<Image>();
+        bg.color = new Color(0f, 0f, 0f, 0.55f);
+        bg.raycastTarget = false;
+
+        GameObject fillGo = new GameObject("BossFill");
+        fillGo.transform.SetParent(bossRoot.transform, false);
+        bossFill = fillGo.AddComponent<RectTransform>();
+        bossFill.anchorMin = Vector2.zero;
+        bossFill.anchorMax = Vector2.one;
+        bossFill.pivot = new Vector2(0f, 0.5f);
+        bossFill.offsetMin = Vector2.zero;
+        bossFill.offsetMax = Vector2.zero;
+        Image fillImg = fillGo.AddComponent<Image>();
+        fillImg.color = new Color(1f, 0.35f, 0.6f);
+        fillImg.raycastTarget = false;
+
+        bossNameText = CreateText("BossNameText", font, 24, new Color(1f, 0.6f, 0.75f), TextAnchor.LowerCenter,
+            new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(520f, 30f));
+        bossRoot.SetActive(false);
 
         messageText = CreateText("MessageText", font, 72, Color.white, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(1200f, 110f));
@@ -113,12 +145,19 @@ public class HUD : MonoBehaviour
     public void SetWeaponDisplay(WeaponType weapon, int level)
     {
         if (shotText == null) return;
-        string weaponName = weapon == WeaponType.Pulse ? "PULSE"
-            : weapon == WeaponType.Lightning ? "LIGHTNING"
-            : weapon == WeaponType.Pierce ? "PIERCE"
-            : "BLASTER";
-        shotText.text = weaponName + " ×" + Mathf.Clamp(level, 1, 5);
-        shotText.color = Color.Lerp(Pickup.ColorFor(weapon), Color.white, 0.25f);
+        shotText.text = WeaponInfo.NameFor(weapon) + " ×" + Mathf.Clamp(level, 1, 5);
+        shotText.color = Color.Lerp(WeaponInfo.ColorFor(weapon), Color.white, 0.25f);
+    }
+
+    /// <summary>Boss bar: fraction 0..1 (0 hides), name shown above the bar.</summary>
+    public void SetBossHealth(float fraction, string bossName)
+    {
+        if (bossRoot == null) return;
+        bool visible = fraction > 0f && !string.IsNullOrEmpty(bossName);
+        if (bossRoot.activeSelf != visible) bossRoot.SetActive(visible);
+        if (!visible) return;
+        if (bossFill != null) bossFill.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+        if (bossNameText != null && bossNameText.text != bossName) bossNameText.text = bossName;
     }
 
     public void ShowMessage(string main, string sub)

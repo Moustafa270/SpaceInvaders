@@ -63,6 +63,8 @@ public class MysteryUfo : MonoBehaviour
             manager.SpawnExplosion(transform.position, new Color(1f, 0.45f, 0.45f), 1.4f);
             manager.AddCameraShake(0.3f);
             manager.AddScore(Points);
+            manager.SpawnFloatingScore(transform.position, Points, new Color(1f, 0.85f, 0.35f));
+            manager.RollGiftDrop(transform.position);
             if (manager.Audio != null) manager.Audio.PlayExplosion();
         }
         Deactivate();

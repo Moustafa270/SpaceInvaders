@@ -4,8 +4,8 @@ A 3D-in-2D arcade shooter built in Unity 6000.7 (URP): classic Space Invaders
 movement and shooting on a flat 2D plane, rendered with real 3D models,
 cinematic lighting, and a scrolling parallax background. Waves of enemy
 formations descend from the top; you shoot them down, catch falling pickups
-(extra lives, four weapon types), and survive escalating waves featuring a
-dropship carrier boss and a giant F3 Corvette capital ship.
+(extra lives, six weapon types), and survive escalating waves featuring an
+Ironhold carrier boss and a giant Jackpot-capital mothership.
 
 > **These docs describe the code as it is today.** Every statistic was checked
 > against the sources at the time of writing. When you change behaviour,
@@ -21,7 +21,7 @@ dropship carrier boss and a giant F3 Corvette capital ship.
 > **First-time clones:** several model packs are gitignored for licensing
 > reasons (see [rendering-and-assets.md](rendering-and-assets.md)). The game
 > runs without them — code falls back to primitive-built models. You'll see
-> the dropship carrier and Jackpot ships only if the packs are present locally.
+> the carrier/mothership bosses and Jackpot ships only if the pack is present locally.
 
 ## Controls
 
@@ -40,8 +40,7 @@ dropship carrier boss and a giant F3 Corvette capital ship.
 | `Assets/Scenes/SampleScene.unity` | The whole game scene (roots only; most objects are built at runtime) |
 | `Assets/Settings/` | URP pipeline assets, `GameVolumeProfile`, `SpaceSky` |
 | `Assets/Resources/Planets/` | Kenney planet sprite PNGs (background) |
-| `Assets/Resources/Ships/` | Prepared ship prefabs + F3 colour materials |
-| `Assets/Resources/CarrierDropship.prefab` | Prepared Dropship R35 carrier prefab |
+| `Assets/Resources/Ships/` | Prepared ship prefabs (incl. Ironhold carrier + Meridian/Sovereign motherships) |
 | `Assets/Shaders/NeonFresnel.shader` | Custom fresnel-rim shader for the neon primitives |
 | `Assets/Models/ASSET_SHOPPING_LIST.md` | Asset sourcing log + model slot specs |
 | `ProjectSettings/` | Unity project settings (enter-play-mode options matter — see debugging doc) |

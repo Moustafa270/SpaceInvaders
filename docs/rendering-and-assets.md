@@ -106,17 +106,28 @@ They never rotate: their shading is baked into the artwork.
 
 ## Effects rendering
 
-- **Explosions:** pooled voxel debris (12 cubes, gravity, shrink over
-  0.55s) with hot emissive materials — bloom does the glow work.
+- **Explosions:** pooled layered bursts (`ExplosionEffect`): Kenney particle
+  layers (flash core, sparks, smoke, shockwave ring via built-in
+  `ParticleSystem` + `Custom/FxUnlit` shader, HDR-tinted so bloom glows)
+  over the original voxel debris (12 cubes, gravity, shrink over 0.55s).
+  All layers are emitted at z = −0.6 in front of the gameplay plane.
+- **Muzzle flashes / trails:** pooled `FxPuff` one-shot emitters
+  (`muzzle_*` sprites per volley; `trace_*`/`flame_*` ghosts behind the
+  Neutron Orb and Missiles).
 - **Lightning:** `LineRenderer` regenerated every frame with perpendicular
   jitter (segments every ~0.45u, envelope `sin(πt)`, ±0.16u), forced to
   z = −0.6 so it overlays ships, HDR colour `(1.4, 1.7, 2.4)` so it blooms
-  through ACES. Lifetime 0.18s per strike.
+  through ACES — now with a wide halo line and forked branches. Lifetime
+  0.18s per strike.
+- **Laser:** `BeamEffect` — sustained halo + core `LineRenderer`s, jittered
+  per frame, z = −0.6, shown only while the laser is held.
 
 ## Asset pipeline (how every downloaded pack enters the game)
 
-The same recipe has been applied to the Dropship R35, Jackpot ships, F3
-Corvette, and Kenney planets. **Never commit a raw pack.** Packs live in
+The same recipe has been applied to the Jackpot ships (including the
+Ironhold/Meridian/Sovereign capitals), Kenney planets, and Kenney particles.
+(Earlier R35/F3 boss derivatives were retired in favour of the Jackpot
+capitals; their source packs remain local library only.) **Never commit a raw pack.** Packs live in
 gitignored folders under `Assets/` (Asset Store licensing); only slim
 prepared derivatives under `Assets/Resources/` are committed.
 
@@ -163,10 +174,11 @@ Step by step:
 
 | Pack | Status | Used for |
 |---|---|---|
-| Dropship R35 (Asset Store) | Prepared locally, gitignored | Carrier boss (wave 3+) |
-| JackpotAssets FreeShipPack | Prepared locally, gitignored | 9 enemy formation skins + Thresher player ship; 3 capitals unused (future bosses) |
-| F3 Corvette (Asset Store) | Prepared locally, gitignored | Capital-ship crosser, 4 colour materials on one mesh |
+| Dropship R35 (Asset Store) | Prepared locally, gitignored | Retired: former carrier boss, replaced by Jackpot Ironhold |
+| JackpotAssets FreeShipPack | Prepared locally, gitignored | 9 enemy formation skins + Thresher player ship + bosses: Ironhold carrier (bounds 1.52×3.75), Meridian/Sovereign motherships (pre-roll 1.77×5.00 / 1.98×5.00), all under `Resources/Ships/` |
+| F3 Corvette (Asset Store) | Prepared locally, gitignored | Retired: former capital crosser, replaced by Meridian/Sovereign |
 | Kenney Planets (CC0) | 10 PNGs committed in `Resources/Planets/` | Background planet sprites |
+| Kenney Particle Pack (CC0) | 25-sprite prepared subset (256², `circle/flare/fire_01` at 512²) committed in `Resources/FX/`; raw pack stays in `Downloads/` | Explosion layers, muzzle flashes, trails, halos; loaded via `FxTextures`, rendered with `Custom/FxUnlit` |
 | Kenney Space Kit (CC0) | In `Downloads/`, **not imported** | Future candidate: flat-shaded craft_*/meteor/turret models |
 | PolyAnarchy / SF_Fighter / Sparrow_Fighter / USS-Virginia | Local library, gitignored, untouched | Future boss/hero candidates; PolyAnarchy weapon-system meshes could dress the carrier |
 

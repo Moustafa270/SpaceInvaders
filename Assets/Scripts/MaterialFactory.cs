@@ -79,6 +79,34 @@ public static class MaterialFactory
 
     public static Material Plain(Color color) => Emissive(color, 0.05f, 0.55f);
 
+    private static readonly Dictionary<string, Material> FxCache = new Dictionary<string, Material>();
+
+    /// <summary>Kenney-sprite material for particles: additive (glow) or alpha-blended (smoke) via Custom/FxUnlit.</summary>
+    public static Material Fx(Texture2D tex, bool additive, float intensity = 1f, Color? tint = null)
+    {
+        Color actualTint = tint ?? Color.white;
+        string key = (tex != null ? tex.name : "white") + "|" + (additive ? "add" : "alpha") + "|" + intensity.ToString("0.00")
+            + "|" + actualTint.ToString();
+        if (FxCache.TryGetValue(key, out Material existing))
+        {
+            if (existing != null) return existing;
+            FxCache.Remove(key);
+        }
+        Shader shader = Shader.Find("Custom/FxUnlit");
+        if (shader == null) return Emissive(Color.white, 1.5f);
+        Material mat = new Material(shader);
+        mat.name = "Fx_" + key;
+        if (tex != null && mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        // SrcAlpha=5, One=1 (additive) / OneMinusSrcAlpha=10 (alpha blend)
+        mat.SetFloat("_SrcBlend", 5f);
+        mat.SetFloat("_DstBlend", additive ? 1f : 10f);
+        if (mat.HasProperty("_Color")) mat.SetColor("_Color",
+            new Color(actualTint.r * intensity, actualTint.g * intensity, actualTint.b * intensity, actualTint.a));
+        mat.renderQueue = 3000;
+        FxCache[key] = mat;
+        return mat;
+    }
+
     /// <summary>Creates a primitive part (no collider — collisions are manual AABB in the XY plane).</summary>
     public static GameObject Part(PrimitiveType type, string partName, Transform parent,
         Vector3 localPosition, Vector3 localScale, Material material, Vector3 euler = default)
