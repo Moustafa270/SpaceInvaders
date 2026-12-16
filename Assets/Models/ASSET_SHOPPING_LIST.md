@@ -1,0 +1,43 @@
+# Downloaded 3D model shopping list
+
+The game currently uses primitive-built placeholder models so it is fully
+playable today. Every entity has a `Model` child transform — replace that
+child's visuals with a downloaded mesh (or swap the primitives under it) and
+gameplay, colliders (manual AABB half-extents), and animation keep working.
+
+## Needed models
+
+| Slot | Suggested filename | Target size (world units) | Notes |
+|------|--------------------|---------------------------|-------|
+| Player cannon | `player_cannon.fbx` / `.glb` | ~2.0 wide × 0.9 tall | Faces the camera (-Z front); pivot at ship centre |
+| Invader type A (squid, top row, purple) | `invader_squid.fbx` | ~0.9 wide × 1.1 tall |  |
+| Invader type B (crab, cyan) | `invader_crab.fbx` | ~0.9 wide × 1.1 tall |  |
+| Invader type C (octopus, green) | `invader_octopus.fbx` | ~0.9 wide × 1.1 tall | One alien mesh recolored 3 ways also works |
+| Mystery UFO | `ufo.fbx` | ~1.6 wide × 0.5 tall | Saucer/dome style |
+
+Bullets, bombs, shields, and explosions intentionally stay as emissive
+primitives — they read better than models at this size.
+
+### Sourcing suggestions (verify license before use)
+
+- Kenney.nl "Space Kit" and similar packs — CC0
+- Unity Asset Store — filter by Free
+- itch.io — CC0 / CC-BY game assets
+- Sketchfab downloadable — CC-BY usually; usable via Unity MCP
+  `import_model` if a Sketchfab token is configured (activate the
+  `asset_gen` tool group first), attribution required
+
+## Import rules
+
+- Formats: FBX, OBJ, or glTF/GLB. Git LFS already tracks these (`*.fbx`,
+  `*.obj`, audio, images in `.gitattributes`).
+- Scale in Unity so the mesh matches the target size above; keep the pivot
+  at the model's centre. The model's front must face -Z (toward camera).
+- Materials: URP Lit, mostly dark base + emissive accents for the neon look.
+- Remove rigs/animators — models are static; motion is code-driven.
+- Record every asset below with its source URL and license before committing.
+  If a license is CC-BY, add the credit to the in-game credits line as well.
+
+## Sourcing log
+
+- (none yet — placeholders in use)
