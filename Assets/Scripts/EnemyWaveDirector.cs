@@ -428,7 +428,7 @@ public class EnemyWaveDirector : MonoBehaviour
                 {
                     if (Random.value < WeaponDropShare)
                     {
-                        WeaponType[] weaponPool = { WeaponType.Pulse, WeaponType.Heavy, WeaponType.Pierce };
+                        WeaponType[] weaponPool = { WeaponType.Pulse, WeaponType.Lightning, WeaponType.Pierce };
                         WeaponType dropWeapon = weaponPool[Random.Range(0, weaponPool.Length)];
                         manager.SpawnPickup(inv.transform.position, PickupType.Weapon, dropWeapon);
                     }

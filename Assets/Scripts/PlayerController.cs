@@ -6,7 +6,7 @@ public enum WeaponType
 {
     Blaster,
     Pulse,
-    Heavy,
+    Lightning,
     Pierce
 }
 
@@ -45,6 +45,7 @@ public class PlayerController : MonoBehaviour
     private InputAction fireAction;
     private float fireCooldown;
     private float banking;
+    private LightningEffect lightning;
 
     private void Awake()
     {
@@ -55,6 +56,12 @@ public class PlayerController : MonoBehaviour
     private void Start()
     {
         manager = FindAnyObjectByType<GameManager>();
+        if (lightning == null)
+        {
+            GameObject go = new GameObject("LightningEffect");
+            lightning = go.AddComponent<LightningEffect>();
+            lightning.Build();
+        }
     }
 
     private void OnEnable()
@@ -157,7 +164,7 @@ public class PlayerController : MonoBehaviour
         switch (CurrentWeapon)
         {
             case WeaponType.Pulse: FirePulse(nose, lvl); break;
-            case WeaponType.Heavy: FireHeavy(nose, lvl); break;
+            case WeaponType.Lightning: FireLightning(nose, lvl); break;
             case WeaponType.Pierce: FirePierce(nose, lvl); break;
             default: FireBlaster(nose, lvl); break;
         }
@@ -188,16 +195,62 @@ public class PlayerController : MonoBehaviour
         if (manager.Audio != null) manager.Audio.PlayPulseShoot();
     }
 
-    private void FireHeavy(Vector3 nose, int lvl)
+    private void FireLightning(Vector3 nose, int lvl)
     {
+        Invader primary = FindNearestEnemy(nose, 12f, null);
+        if (primary == null)
+        {
+            if (lightning != null)
+            {
+                var fizzle = new System.Collections.Generic.List<Vector3>
+                {
+                    nose,
+                    nose + Vector3.up * 1.8f,
+                };
+                lightning.Strike(fizzle);
+            }
+            fireCooldown = 0.15f;
+            if (manager.Audio != null) manager.Audio.PlayZap();
+            return;
+        }
+
+        var struck = new System.Collections.Generic.List<Invader>();
+        var points = new System.Collections.Generic.List<Vector3> { nose };
+        Invader current = primary;
         int damage = lvl + 1;
-        float scale = 1.6f + 0.3f * (lvl - 1);
-        float[] offsets = lvl >= 4 ? new[] { -0.3f, 0.3f } : new[] { 0f };
-        foreach (float offset in offsets)
-            LaunchBullet(nose + new Vector3(offset, 0f, 0f), Vector2.up * 10f,
-                Vector3.one * scale, scale, damage, 0);
-        fireCooldown = Mathf.Max(0.38f, 0.55f - 0.03f * (lvl - 1));
-        if (manager.Audio != null) manager.Audio.PlayHeavyShoot();
+        int maxChain = lvl + 1;
+        while (current != null && struck.Count < maxChain)
+        {
+            struck.Add(current);
+            Vector3 c = current.transform.position;
+            points.Add(c);
+            manager.Director.DamageInvader(current, c, damage);
+            damage = Mathf.Max(1, damage - 1);
+            current = FindNearestEnemy(c, 3.2f, struck);
+        }
+
+        if (lightning != null) lightning.Strike(points);
+        fireCooldown = Mathf.Max(0.34f, 0.55f - 0.04f * (lvl - 1));
+        if (manager.Audio != null) manager.Audio.PlayZap();
+    }
+
+    private Invader FindNearestEnemy(Vector3 from, float maxDist, System.Collections.Generic.List<Invader> exclude)
+    {
+        if (manager == null || manager.Director == null) return null;
+        Invader best = null;
+        float bestSq = maxDist * maxDist;
+        foreach (Invader inv in manager.Director.AllInvaders)
+        {
+            if (!inv.IsAlive) continue;
+            if (exclude != null && exclude.Contains(inv)) continue;
+            float sq = (inv.transform.position - from).sqrMagnitude;
+            if (sq < bestSq)
+            {
+                bestSq = sq;
+                best = inv;
+            }
+        }
+        return best;
     }
 
     private void FirePierce(Vector3 nose, int lvl)

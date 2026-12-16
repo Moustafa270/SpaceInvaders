@@ -17,6 +17,7 @@ public class AudioManager : MonoBehaviour
     private AudioClip enemyShootClip;
     private AudioClip pickupLifeClip;
     private AudioClip pickupWeaponClip;
+    private AudioClip zapClip;
     private readonly AudioClip[] marchClips = new AudioClip[4];
     private readonly AudioClip[] ufoBeepClips = new AudioClip[2];
 
@@ -43,6 +44,7 @@ public class AudioManager : MonoBehaviour
         enemyShootClip = Sweep("EnemyShoot", rate, 0.16f, t => Mathf.Lerp(320f, 110f, t), true);
         pickupLifeClip = Sweep("PickupLife", rate, 0.28f, t => Mathf.Lerp(520f, 1150f, t), false);
         pickupWeaponClip = Sweep("PickupWeapon", rate, 0.22f, t => Mathf.Lerp(320f, 980f, t), true);
+        zapClip = NoiseBurst("Zap", rate, 0.16f, 0.9f);
         if (invaderHitClip == null)
             invaderHitClip = NoiseBurst("InvaderHit", rate, 0.14f, 0.7f);
         if (explosionClip == null)
@@ -138,7 +140,7 @@ public class AudioManager : MonoBehaviour
     public void PlayPickupLife() => Play(pickupLifeClip, 0.85f);
     public void PlayPickupWeapon() => Play(pickupWeaponClip, 0.85f);
     public void PlayPulseShoot() => Play(playerShootClip, 0.5f, 1.35f);
-    public void PlayHeavyShoot() => Play(explosionClip, 0.55f, 0.7f);
+    public void PlayZap() => Play(zapClip, 0.85f, UnityEngine.Random.Range(0.9f, 1.15f));
     public void PlayExtraLife()
     {
         Play(ufoBeepClips[1], 0.7f);

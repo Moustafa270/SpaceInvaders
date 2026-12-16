@@ -24,7 +24,7 @@ public class Pickup : MonoBehaviour
         switch (weapon)
         {
             case WeaponType.Pulse: return new Color(0.3f, 0.85f, 1f);
-            case WeaponType.Heavy: return new Color(1f, 0.35f, 0.2f);
+            case WeaponType.Lightning: return new Color(1f, 0.98f, 0.75f);
             case WeaponType.Pierce: return new Color(0.75f, 0.4f, 1f);
             default: return new Color(1f, 0.6f, 0.15f);
         }
