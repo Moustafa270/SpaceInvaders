@@ -11,6 +11,7 @@ public class HUD : MonoBehaviour
     private Text highText;
     private Text waveText;
     private Text livesText;
+    private Text shotText;
     private Text messageText;
     private Text subMessageText;
 
@@ -43,6 +44,8 @@ public class HUD : MonoBehaviour
             new Vector2(1f, 1f), new Vector2(-28f, -34f), new Vector2(480f, 60f));
         livesText = CreateText("LivesText", font, 34, new Color(0.45f, 0.95f, 1f), TextAnchor.LowerLeft,
             new Vector2(0f, 0f), new Vector2(28f, 16f), new Vector2(480f, 56f));
+        shotText = CreateText("ShotText", font, 34, new Color(1f, 0.7f, 0.3f), TextAnchor.LowerRight,
+            new Vector2(1f, 0f), new Vector2(-28f, 16f), new Vector2(480f, 56f));
         CreateText("HintText", font, 22, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerCenter,
             new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1100f, 44f))
             .text = "A/D or ←/→ move · SPACE fire · ESC pause · R restart";
@@ -66,6 +69,7 @@ public class HUD : MonoBehaviour
             : anchor == new Vector2(1f, 1f) ? new Vector2(1f, 1f)
             : anchor == new Vector2(0f, 0f) ? new Vector2(0f, 0f)
             : anchor == new Vector2(0.5f, 0f) ? new Vector2(0.5f, 0f)
+            : anchor == new Vector2(1f, 0f) ? new Vector2(1f, 0f)
             : new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = offset;
         rt.sizeDelta = rectSize;
@@ -104,6 +108,11 @@ public class HUD : MonoBehaviour
     public void SetLives(int lives)
     {
         if (livesText != null) livesText.text = "LIVES " + Mathf.Max(0, lives);
+    }
+
+    public void SetShotLevel(int level)
+    {
+        if (shotText != null) shotText.text = "SHOT ×" + Mathf.Clamp(level, 1, 5);
     }
 
     public void ShowMessage(string main, string sub)

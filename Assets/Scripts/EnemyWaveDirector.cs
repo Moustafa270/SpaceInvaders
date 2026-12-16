@@ -417,6 +417,13 @@ public class EnemyWaveDirector : MonoBehaviour
             {
                 if (manager.Audio != null) manager.Audio.PlayInvaderHit();
                 manager.AddScore(inv.Points);
+
+                bool guaranteed = inv.TypeIndex == 3; // carrier always drops
+                if (guaranteed || Random.value < 0.10f)
+                {
+                    PickupType dropType = Random.value < 0.6f ? PickupType.Weapon : PickupType.Life;
+                    manager.SpawnPickup(inv.transform.position, dropType);
+                }
             }
             else if (manager.Audio != null)
             {
