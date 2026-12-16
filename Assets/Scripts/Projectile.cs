@@ -15,6 +15,7 @@ public class Projectile : MonoBehaviour
 {
     public ProjectileKind Kind;
     public float Speed = 13f;
+    public Vector2 Velocity;
     public Vector2 HalfExtents;
     public bool IsActive => gameObject.activeSelf;
 
@@ -62,7 +63,30 @@ public class Projectile : MonoBehaviour
     {
         transform.position = position;
         Speed = speed;
+        Velocity = Kind == ProjectileKind.PlayerBullet
+            ? Vector2.up * speed
+            : Vector2.down * speed;
+        ResetModelPose();
         gameObject.SetActive(true);
+    }
+
+    /// <summary>Player bullet launch at an angle (degrees from vertical); all fan bullets spawn at the same centre point.</summary>
+    public void Launch(Vector3 position, float speed, float angleDeg)
+    {
+        transform.position = position;
+        Speed = speed;
+        float rad = angleDeg * Mathf.Deg2Rad;
+        Velocity = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)) * speed;
+        ResetModelPose();
+        if (model != null) model.localRotation = Quaternion.Euler(0f, 0f, -angleDeg);
+        gameObject.SetActive(true);
+    }
+
+    private void ResetModelPose()
+    {
+        if (model == null) return;
+        model.localRotation = Quaternion.identity;
+        model.localScale = Vector3.one;
     }
 
     public void Deactivate()
@@ -75,8 +99,6 @@ public class Projectile : MonoBehaviour
         if (!gameObject.activeSelf || manager == null) return;
         if (manager.State != GameManager.StateType.Playing) return;
 
-        float dir = Kind == ProjectileKind.PlayerBullet ? 1f : -1f;
-
         if (Kind == ProjectileKind.EnemyBomb && model != null)
         {
             model.Rotate(0f, 0f, 260f * Time.deltaTime);
@@ -84,17 +106,23 @@ public class Projectile : MonoBehaviour
             model.localScale = Vector3.one * pulse;
         }
 
+        Vector2 vel = Velocity;
+        if (vel == Vector2.zero)
+            vel = (Kind == ProjectileKind.PlayerBullet ? Vector2.up : Vector2.down) * Speed;
+
         // Swept movement: substep so a low-FPS frame can never tunnel past a target.
-        float travel = Speed * Time.deltaTime;
+        float travel = vel.magnitude * Time.deltaTime;
         int steps = Mathf.Max(1, Mathf.CeilToInt(travel / 0.15f));
-        float step = travel / steps;
+        float stepDt = Time.deltaTime / steps;
         for (int i = 0; i < steps; i++)
         {
-            transform.position += Vector3.up * (dir * step);
+            transform.position += (Vector3)(vel * stepDt);
             if (manager.HandleProjectile(this)) return;
         }
 
-        if (transform.position.y > manager.TopY + 0.7f || transform.position.y < manager.BottomY - 0.4f)
+        Vector3 p = transform.position;
+        if (p.y > manager.TopY + 0.7f || p.y < manager.BottomY - 0.4f ||
+            Mathf.Abs(p.x) > manager.HalfWidth + 1.5f)
             Deactivate();
     }
 }

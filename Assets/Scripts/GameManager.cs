@@ -49,6 +49,7 @@ public class GameManager : MonoBehaviour
     private readonly List<Projectile> bulletPool = new List<Projectile>();
     private readonly List<Projectile> bombPool = new List<Projectile>();
     private readonly List<ExplosionEffect> explosionPool = new List<ExplosionEffect>();
+    private readonly List<Pickup> pickupPool = new List<Pickup>();
     private Transform poolRoot;
 
     private static readonly int[] UfoPoints = { 50, 100, 150, 200, 300 };
@@ -98,7 +99,7 @@ public class GameManager : MonoBehaviour
         poolRoot = new GameObject("Pools").transform;
         poolRoot.SetParent(transform, false);
 
-        for (int i = 0; i < 4; i++) GetProjectile(ProjectileKind.PlayerBullet);
+        for (int i = 0; i < 16; i++) GetProjectile(ProjectileKind.PlayerBullet);
         for (int i = 0; i < 8; i++) GetProjectile(ProjectileKind.EnemyBomb);
         for (int i = 0; i < 16; i++) CreateExplosion();
 
@@ -196,6 +197,60 @@ public class GameManager : MonoBehaviour
         proj.Initialize(this, kind);
         pool.Add(proj);
         return proj;
+    }
+
+    public void SpawnPickup(Vector3 position, PickupType type)
+    {
+        foreach (Pickup pickup in pickupPool)
+        {
+            if (!pickup.gameObject.activeSelf && pickup.Type == type)
+            {
+                pickup.DropFrom(position);
+                return;
+            }
+        }
+        GameObject go = new GameObject("Pickup_" + type);
+        go.transform.SetParent(poolRoot, false);
+        Pickup created = go.AddComponent<Pickup>();
+        created.Initialize(this, type);
+        pickupPool.Add(created);
+        created.DropFrom(position);
+    }
+
+    /// <returns>True if the pickup was collected (and despawned).</returns>
+    public bool CheckPickupCollect(Pickup pickup)
+    {
+        if (Player == null || !Player.IsAlive) return false;
+        if (pickup == null || !pickup.gameObject.activeSelf) return false;
+        if (!Overlaps(pickup.transform.position, pickup.HalfExtents, Player.transform.position, Player.HalfExtents))
+            return false;
+
+        ApplyPickup(pickup.Type, pickup.transform.position);
+        pickup.Deactivate();
+        return true;
+    }
+
+    private void ApplyPickup(PickupType type, Vector3 position)
+    {
+        if (type == PickupType.Life)
+        {
+            lives++;
+            SpawnExplosion(position, new Color(0.3f, 1f, 0.45f), 0.9f);
+            if (Audio != null) Audio.PlayPickupLife();
+        }
+        else if (Player != null && Player.ShotLevel < PlayerController.MaxShotLevel)
+        {
+            Player.SetShotLevel(Player.ShotLevel + 1);
+            SpawnExplosion(position, new Color(1f, 0.6f, 0.15f), 0.9f);
+            if (Audio != null) Audio.PlayPickupWeapon();
+        }
+        else
+        {
+            AddScore(200);
+            SpawnExplosion(position, new Color(1f, 0.85f, 0.3f), 0.9f);
+            if (Audio != null) Audio.PlayPickupWeapon();
+        }
+        UpdateHud();
     }
 
     public int CountActiveBullets()
@@ -368,6 +423,7 @@ public class GameManager : MonoBehaviour
         Hud.SetHighScore(highScore);
         Hud.SetLives(lives);
         Hud.SetWave(wave);
+        Hud.SetShotLevel(Player != null ? Player.ShotLevel : 1);
     }
 
     private void TogglePause()
