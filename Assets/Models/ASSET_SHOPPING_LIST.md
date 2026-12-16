@@ -40,4 +40,10 @@ primitives — they read better than models at this size.
 
 ## Sourcing log
 
-- (none yet — placeholders in use)
+- **Kenney Planets 1.0** (2022, Kenney.nl) — CC0 (attribution not required,
+  credited voluntarily). Used: all 10 finished planets
+  (`planet00.png`–`planet09.png`, 1280×1280, transparent) copied to
+  `Assets/Resources/Planets/`, shown as drifting background sprites in
+  `Starfield.cs` with a random texture on each wrap. Source pack:
+  `kenney_planets` (Downloads), `Planets/` folder. The pack's `Parts/`
+  compositing overlays were not used.
