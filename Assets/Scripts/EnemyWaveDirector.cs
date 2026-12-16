@@ -35,6 +35,11 @@ public class EnemyWaveDirector : MonoBehaviour
     private float carrierMiniTimer;
     private bool carrierSpawnedThisWave;
 
+    /// <summary>Per-kill pickup drop chance (carrier always drops).</summary>
+    private const float PickupDropChance = 0.20f;
+    /// <summary>Share of drops that are weapon pickups (rest are Life).</summary>
+    private const float WeaponDropShare = 0.75f;
+
     private void Awake()
     {
         manager = FindAnyObjectByType<GameManager>();
@@ -419,9 +424,9 @@ public class EnemyWaveDirector : MonoBehaviour
                 manager.AddScore(inv.Points);
 
                 bool guaranteed = inv.TypeIndex == 3; // carrier always drops
-                if (guaranteed || Random.value < 0.10f)
+                if (guaranteed || Random.value < PickupDropChance)
                 {
-                    if (Random.value < 0.6f)
+                    if (Random.value < WeaponDropShare)
                     {
                         WeaponType[] weaponPool = { WeaponType.Pulse, WeaponType.Heavy, WeaponType.Pierce };
                         WeaponType dropWeapon = weaponPool[Random.Range(0, weaponPool.Length)];
