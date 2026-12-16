@@ -1,0 +1,28 @@
+{
+    "name": "Unity.VisualStudio.Editor",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "7000.0.0a6",
+            "define": "LIFECYCLE_APIS_AVAILABLE"
+        },
+        {
+            "name": "Unity",
+            "expression": "7000.0.0a23",
+            "define": "UNITY_7000_0_A23_OR_NEWER"
+        }
+    ],
+    "noEngineReferences": false
+}
