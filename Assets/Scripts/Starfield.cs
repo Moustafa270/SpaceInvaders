@@ -22,10 +22,10 @@ public class Starfield : MonoBehaviour
     private static readonly Color[] Palette =
     {
         Color.white,
-        new Color(0.7f, 0.9f, 1f),
-        new Color(1f, 0.95f, 0.7f),
-        new Color(1f, 0.75f, 0.9f),
-        new Color(0.65f, 1f, 0.85f),
+        new(0.7f, 0.9f, 1f),
+        new(1f, 0.95f, 0.7f),
+        new(1f, 0.75f, 0.9f),
+        new(0.65f, 1f, 0.85f),
     };
 
     private struct PlanetEntry
@@ -37,8 +37,8 @@ public class Starfield : MonoBehaviour
 
     private const float SpritePixelsPerUnit = 100f;
 
-    private readonly List<Star> stars = new List<Star>();
-    private readonly List<PlanetEntry> planets = new List<PlanetEntry>();
+    private readonly List<Star> stars = new();
+    private readonly List<PlanetEntry> planets = new();
     private Sprite[] planetSprites;
     private int lastSpriteIndex = -1;
     private Camera cam;
@@ -89,7 +89,7 @@ public class Starfield : MonoBehaviour
     {
         int index = PickSpriteIndex();
         Sprite sprite = planetSprites[index];
-        GameObject go = new GameObject("Planet_" + index);
+        GameObject go = new("Planet_" + index);
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(x, y, z);
 

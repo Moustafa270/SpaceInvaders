@@ -16,7 +16,7 @@ public class FxPuff : MonoBehaviour
     public void Build(string textureName, bool additive, float intensity = 2f, bool grow = false)
     {
         if (ps != null) return;
-        GameObject texGo = new GameObject("Particles");
+        GameObject texGo = new("Particles");
         texGo.transform.SetParent(transform, false);
         ps = texGo.AddComponent<ParticleSystem>();
         Configure(ps, textureName, additive, intensity, grow);
@@ -56,7 +56,7 @@ public class FxPuff : MonoBehaviour
         // Fade out over lifetime (alpha channel of the emitted colour).
         ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
         color.enabled = true;
-        Gradient grad = new Gradient();
+        Gradient grad = new();
         grad.SetKeys(
             new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
             new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
@@ -67,9 +67,11 @@ public class FxPuff : MonoBehaviour
         AnimationCurve curve = grow
             ? AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.6f)
             : new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.15f));
-        ParticleSystem.MinMaxCurve mm = new ParticleSystem.MinMaxCurve();
-        mm.mode = ParticleSystemCurveMode.Curve;
-        mm.curve = curve;
+        ParticleSystem.MinMaxCurve mm = new()
+        {
+            mode = ParticleSystemCurveMode.Curve,
+            curve = curve
+        };
         size.size = mm;
     }
 
@@ -79,13 +81,15 @@ public class FxPuff : MonoBehaviour
         transform.position = position;
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ps.Play();
-        ParticleSystem.EmitParams ep = new ParticleSystem.EmitParams();
-        ep.position = position;
-        ep.startColor = color;
-        ep.startSize = size;
-        ep.startLifetime = lifetime;
-        ep.rotation = rotationZ;
-        ep.velocity = velocity;
+        ParticleSystem.EmitParams ep = new()
+        {
+            position = position,
+            startColor = color,
+            startSize = size,
+            startLifetime = lifetime,
+            rotation = rotationZ,
+            velocity = velocity
+        };
         ps.Emit(ep, 1);
         life = lifetime;
         playing = true;

@@ -153,7 +153,7 @@ public partial class PlayerController
                 else laserDamage.Remove(inv);
             }
         }
-        Vector3 endpoint = new Vector3(nose.x, endpointTop, nose.z);
+        Vector3 endpoint = new(nose.x, endpointTop, nose.z);
         beam.SetBeam(nose, endpoint);
         if (hitAny)
         {

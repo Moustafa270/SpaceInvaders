@@ -20,7 +20,7 @@ public class BeamEffect : MonoBehaviour
 
     private LineRenderer MakeLine(float startWidth, float endWidth, Color color)
     {
-        GameObject go = new GameObject("BeamLine");
+        GameObject go = new("BeamLine");
         go.transform.SetParent(transform, false);
         LineRenderer line = go.AddComponent<LineRenderer>();
         line.useWorldSpace = true;
@@ -30,7 +30,7 @@ public class BeamEffect : MonoBehaviour
         line.receiveShadows = false;
         line.positionCount = 2;
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        Material mat = new Material(shader);
+        Material mat = new(shader);
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         else if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
         line.material = mat;
@@ -40,8 +40,8 @@ public class BeamEffect : MonoBehaviour
     public void SetBeam(Vector3 from, Vector3 to)
     {
         Build();
-        Vector3 a = new Vector3(from.x, from.y, -0.6f);
-        Vector3 b = new Vector3(to.x, to.y, -0.6f);
+        Vector3 a = new(from.x, from.y, -0.6f);
+        Vector3 b = new(to.x, to.y, -0.6f);
         DrawSegment(halo, a, b, 0.10f);
         DrawSegment(core, a, b, 0.05f);
         gameObject.SetActive(true);

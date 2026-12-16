@@ -15,8 +15,8 @@ public class LightningEffect : MonoBehaviour
     private LineRenderer[] branches;
     private Vector3[] anchors;
     private float life;
-    private readonly List<Vector3> scratch = new List<Vector3>();
-    private readonly List<Vector3> branchScratch = new List<Vector3>();
+    private readonly List<Vector3> scratch = new();
+    private readonly List<Vector3> branchScratch = new();
 
     public void Build()
     {
@@ -31,7 +31,7 @@ public class LightningEffect : MonoBehaviour
 
     private LineRenderer MakeLine(float startWidth, float endWidth, Color color)
     {
-        GameObject go = new GameObject("LightningLine");
+        GameObject go = new("LightningLine");
         go.transform.SetParent(transform, false);
         LineRenderer lr = go.AddComponent<LineRenderer>();
         lr.useWorldSpace = true;
@@ -40,7 +40,7 @@ public class LightningEffect : MonoBehaviour
         lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         lr.receiveShadows = false;
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        Material mat = new Material(shader);
+        Material mat = new(shader);
         // HDR-ish colour so the bolt blooms under the post-processing volume.
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         else if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
@@ -89,7 +89,7 @@ public class LightningEffect : MonoBehaviour
             float dist = (b - a).magnitude;
             int segments = Mathf.Max(2, Mathf.CeilToInt(dist / 0.45f));
             Vector3 dir = dist > 0.001f ? (b - a) / dist : Vector3.up;
-            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+            Vector3 perp = new(-dir.y, dir.x, 0f);
             for (int j = (i == 0 ? 0 : 1); j <= segments; j++)
             {
                 float t = (float)j / segments;
@@ -117,7 +117,7 @@ public class LightningEffect : MonoBehaviour
                 Vector3 next = scratch[Mathf.Min(startIdx + 1, scratch.Count - 1)];
                 Vector3 prev = scratch[Mathf.Max(startIdx - 1, 0)];
                 Vector3 along = (next - prev).normalized;
-                Vector3 perp = new Vector3(-along.y, along.x, 0f);
+                Vector3 perp = new(-along.y, along.x, 0f);
                 if (Random.value < 0.5f) perp = -perp;
                 float branchLen = Random.Range(0.7f, 1.6f);
                 const int bSeg = 4;

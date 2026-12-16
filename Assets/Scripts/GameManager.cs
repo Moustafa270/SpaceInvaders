@@ -47,14 +47,14 @@ public partial class GameManager : MonoBehaviour
     private float trauma;
     private float ufoTimer = 20f;
 
-    private readonly ObjectPool<Projectile> bulletPool = new ObjectPool<Projectile>();
-    private readonly ObjectPool<Projectile> bombPool = new ObjectPool<Projectile>();
-    private readonly ObjectPool<ExplosionEffect> explosionPool = new ObjectPool<ExplosionEffect>();
-    private readonly ObjectPool<Pickup> pickupPool = new ObjectPool<Pickup>();
-    private readonly ObjectPool<FxPuff> muzzlePool = new ObjectPool<FxPuff>();
-    private readonly ObjectPool<FxPuff> muzzleSmokePool = new ObjectPool<FxPuff>();
-    private readonly ObjectPool<FxPuff> trailPool = new ObjectPool<FxPuff>();
-    private readonly ObjectPool<FloatingText> floatingPool = new ObjectPool<FloatingText>();
+    private readonly ObjectPool<Projectile> bulletPool = new();
+    private readonly ObjectPool<Projectile> bombPool = new();
+    private readonly ObjectPool<ExplosionEffect> explosionPool = new();
+    private readonly ObjectPool<Pickup> pickupPool = new();
+    private readonly ObjectPool<FxPuff> muzzlePool = new();
+    private readonly ObjectPool<FxPuff> muzzleSmokePool = new();
+    private readonly ObjectPool<FxPuff> trailPool = new();
+    private readonly ObjectPool<FloatingText> floatingPool = new();
     private Transform poolRoot;
 
     private static readonly int[] UfoPoints = { 50, 100, 150, 200, 300 };
@@ -70,31 +70,31 @@ public partial class GameManager : MonoBehaviour
         Player = FindAnyObjectByType<PlayerController>();
         if (Player == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("Player");
+            GameObject go = new("Player");
             Player = go.AddComponent<PlayerController>();
         }
         Director = FindAnyObjectByType<EnemyWaveDirector>();
         if (Director == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("EnemyWaveDirector");
+            GameObject go = new("EnemyWaveDirector");
             Director = go.AddComponent<EnemyWaveDirector>();
         }
         Ufo = FindAnyObjectByType<MysteryUfo>();
         if (Ufo == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("MysteryUfo");
+            GameObject go = new("MysteryUfo");
             Ufo = go.AddComponent<MysteryUfo>();
         }
         Audio = FindAnyObjectByType<AudioManager>();
         if (Audio == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("AudioManager");
+            GameObject go = new("AudioManager");
             Audio = go.AddComponent<AudioManager>();
         }
         Hud = FindAnyObjectByType<HUD>();
         if (Hud == null && Application.isPlaying)
         {
-            GameObject go = new GameObject("HUDCanvas");
+            GameObject go = new("HUDCanvas");
             Hud = go.AddComponent<HUD>();
         }
     }

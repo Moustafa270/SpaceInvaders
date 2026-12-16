@@ -24,7 +24,7 @@ public partial class Projectile
 
     private Transform StyleChild(string name)
     {
-        GameObject go = new GameObject(name);
+        GameObject go = new(name);
         go.transform.SetParent(model, false);
         return go.transform;
     }

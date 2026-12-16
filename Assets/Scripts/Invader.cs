@@ -39,7 +39,7 @@ public partial class Invader : MonoBehaviour
     public int TypeIndex;
     public bool IsAlive = true;
     public Color DisplayColor = Color.green;
-    public Vector2 HalfExtents = new Vector2(0.52f, 0.38f);
+    public Vector2 HalfExtents = new(0.52f, 0.38f);
     public int Health = 1;
     public int MaxHealth = 1;
     public EnemyArchetype Archetype = EnemyArchetype.Standard;
@@ -54,7 +54,7 @@ public partial class Invader : MonoBehaviour
 
     // Session cache so ship prefabs are Resources.Load-ed once, not per spawn
     // (per-spawn loads caused visible hitches in the editor).
-    private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>();
+    private static readonly Dictionary<string, GameObject> PrefabCache = new();
 
     public GameManager ManagerRef;
     public EnemyBehavior Behavior = EnemyBehavior.Descend;
@@ -234,7 +234,7 @@ public partial class Invader : MonoBehaviour
             side = ManagerRef.Player.transform.position.x < transform.position.x ? 1f : -1f;
         else
             side = transform.position.x >= 0f ? 1f : -1f;
-        Vector3 target = new Vector3(side * (halfW + 1.5f), topY + 2f, transform.position.z);
+        Vector3 target = new(side * (halfW + 1.5f), topY + 2f, transform.position.z);
         fleeDir = (target - transform.position).normalized;
         if (ManagerRef != null && ManagerRef.Audio != null) ManagerRef.Audio.PlayCowardFlee();
     }
@@ -311,7 +311,7 @@ public partial class Invader : MonoBehaviour
             if (lowHpSmokeTimer <= 0f)
             {
                 lowHpSmokeTimer = 0.35f;
-                Vector3 off = new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.3f, 0.3f), 0f);
+                Vector3 off = new(Random.Range(-0.4f, 0.4f), Random.Range(-0.3f, 0.3f), 0f);
                 ManagerRef.SpawnExplosion(transform.position + off, new Color(0.55f, 0.55f, 0.6f), 0.55f);
             }
         }

@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// (the same rendering path HUD uses), positioned by converting the world
 /// position to screen/canvas coordinates. Rises and fades over ~1.1s.
 /// </summary>
+[RequireComponent(typeof(RectTransform))]
 public class FloatingText : MonoBehaviour
 {
     private Text txt;

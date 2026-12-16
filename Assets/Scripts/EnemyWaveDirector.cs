@@ -18,15 +18,15 @@ public partial class EnemyWaveDirector : MonoBehaviour
 
     private static readonly Color[] TypeColors =
     {
-        new Color(0.72f, 0.22f, 0.95f),  // squid (elite) — purple
-        new Color(0.15f, 0.65f, 0.95f),  // crab — cyan blue
-        new Color(0.15f, 0.85f, 0.35f),  // octopus — green
-        new Color(1f, 0.55f, 0.2f),      // carrier (fallback model tint) — orange
-        new Color(1f, 0.35f, 0.3f),      // capital ship (fallback model tint) — red
+        new(0.72f, 0.22f, 0.95f),  // squid (elite) — purple
+        new(0.15f, 0.65f, 0.95f),  // crab — cyan blue
+        new(0.15f, 0.85f, 0.35f),  // octopus — green
+        new(1f, 0.55f, 0.2f),      // carrier (fallback model tint) — orange
+        new(1f, 0.35f, 0.3f),      // capital ship (fallback model tint) — red
     };
 
     private GameManager manager;
-    private readonly Queue<FormationKind> queue = new Queue<FormationKind>();
+    private readonly Queue<FormationKind> queue = new();
     private FormationKind lastKind;
     private bool waveRunning;
     private int wave;
@@ -226,7 +226,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
                 if (capitalSmokeTimer <= 0f)
                 {
                     capitalSmokeTimer = 0.35f;
-                    Vector3 off = new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-0.8f, 0.8f), 0f);
+                    Vector3 off = new(Random.Range(-1.6f, 1.6f), Random.Range(-0.8f, 0.8f), 0f);
                     manager.SpawnExplosion(cp + off, new Color(0.55f, 0.55f, 0.6f), 0.7f);
                 }
             }
@@ -255,7 +255,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
         EnemyArchetype archetype = EnemyArchetype.Standard, int health = 1)
     {
         if (manager == null) manager = FindAnyObjectByType<GameManager>();
-        GameObject go = new GameObject("Enemy_t" + type + "_" + behavior);
+        GameObject go = new("Enemy_t" + type + "_" + behavior);
         go.transform.SetParent(transform, false);
         go.transform.position = worldPos;
         Invader inv = go.AddComponent<Invader>();

@@ -10,7 +10,7 @@ public partial class Invader
         if (shieldBubble != null || Archetype != EnemyArchetype.Shielded) return;
         Texture2D tex = FxTextures.Get("circle_01");
         if (tex == null) return;
-        GameObject go = new GameObject("ShieldBubble");
+        GameObject go = new("ShieldBubble");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0f, -0.35f);
         go.transform.localScale = Vector3.one * 0.5f;

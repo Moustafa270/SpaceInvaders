@@ -61,7 +61,7 @@ public partial class Projectile : MonoBehaviour
     private Vector2 baseHalfExtents;
     private Vector3 baseModelScale = Vector3.one;
     private readonly System.Collections.Generic.List<Invader> pierceHitSet =
-        new System.Collections.Generic.List<Invader>();
+        new();
     public bool IsActive => gameObject.activeSelf;
 
     private GameManager manager;
@@ -222,7 +222,7 @@ public partial class Projectile : MonoBehaviour
             {
                 trailDistance -= 0.18f;
                 Vector3 tail = transform.position - (Vector3)(lastHeading * 0.35f);
-                Vector2 perp = new Vector2(-lastHeading.y, lastHeading.x);
+                Vector2 perp = new(-lastHeading.y, lastHeading.x);
                 Vector2 tVel = -lastHeading * 1.1f + perp * Random.Range(-0.3f, 0.3f);
                 float rot = Mathf.Atan2(lastHeading.y, lastHeading.x) - Mathf.PI * 0.5f;
                 manager.SpawnTrailPuff(tail, new Color(0.75f, 0.45f, 1f), rot,

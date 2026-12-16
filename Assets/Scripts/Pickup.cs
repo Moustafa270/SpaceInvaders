@@ -20,7 +20,7 @@ public class Pickup : MonoBehaviour
     public bool IsActivePickup => gameObject.activeSelf;
 
     public static Color ColorFor(WeaponType weapon) => WeaponInfo.ColorFor(weapon);
-    public readonly Vector2 HalfExtents = new Vector2(0.35f, 0.35f);
+    public readonly Vector2 HalfExtents = new(0.35f, 0.35f);
 
     private GameManager manager;
     private Transform model;
@@ -73,7 +73,7 @@ public class Pickup : MonoBehaviour
         if (halo != null) return;
         Texture2D tex = FxTextures.Get("light_01");
         if (tex == null) return;
-        GameObject go = new GameObject("Halo");
+        GameObject go = new("Halo");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0f, -0.25f);
         go.transform.localScale = Vector3.one * 0.55f;

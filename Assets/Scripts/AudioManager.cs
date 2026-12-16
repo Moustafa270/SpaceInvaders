@@ -46,13 +46,13 @@ public class AudioManager : MonoBehaviour
         sources = new AudioSource[8];
         for (int i = 0; i < sources.Length; i++)
         {
-            GameObject go = new GameObject("SfxSource" + i);
+            GameObject go = new("SfxSource" + i);
             go.transform.SetParent(transform, false);
             sources[i] = go.AddComponent<AudioSource>();
             sources[i].playOnAwake = false;
             sources[i].volume = 0.8f;
         }
-        GameObject laserGo = new GameObject("LaserSource");
+        GameObject laserGo = new("LaserSource");
         laserGo.transform.SetParent(transform, false);
         laserSource = laserGo.AddComponent<AudioSource>();
         laserSource.playOnAwake = false;
@@ -127,7 +127,7 @@ public class AudioManager : MonoBehaviour
 
     private static AudioClip[] LoadVariants(string prefix)
     {
-        List<AudioClip> matches = new List<AudioClip>();
+        List<AudioClip> matches = new();
         foreach (AudioClip clip in Resources.LoadAll<AudioClip>(SfxFolder))
         {
             if (clip != null && clip.name.StartsWith(prefix)) matches.Add(clip);

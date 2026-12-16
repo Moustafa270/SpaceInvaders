@@ -41,7 +41,7 @@ public partial class GameManager
         ObjectPool<Projectile> pool = kind == ProjectileKind.PlayerBullet ? bulletPool : bombPool;
         return pool.GetOrCreate(p => !p.gameObject.activeSelf, () =>
         {
-            GameObject go = new GameObject(kind == ProjectileKind.PlayerBullet ? "PlayerBullet" : "EnemyBomb");
+            GameObject go = new(kind == ProjectileKind.PlayerBullet ? "PlayerBullet" : "EnemyBomb");
             go.transform.SetParent(poolRoot, false);
             Projectile proj = go.AddComponent<Projectile>();
             proj.Initialize(this, kind);
@@ -56,7 +56,7 @@ public partial class GameManager
                       (type != PickupType.Weapon || pickup.Weapon == weapon),
             () =>
             {
-                GameObject go = new GameObject("Pickup_" + type + "_" + weapon);
+                GameObject go = new("Pickup_" + type + "_" + weapon);
                 go.transform.SetParent(poolRoot, false);
                 Pickup created = go.AddComponent<Pickup>();
                 created.Initialize(this, type, weapon);

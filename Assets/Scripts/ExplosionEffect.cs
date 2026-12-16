@@ -54,7 +54,7 @@ public class ExplosionEffect : MonoBehaviour
 
     private ParticleSystem MakeLayer(string name, string textureName, bool additive, float intensity, bool grow)
     {
-        GameObject go = new GameObject(name);
+        GameObject go = new(name);
         go.transform.SetParent(transform, false);
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
         FxPuff.Configure(ps, textureName, additive, intensity, grow);
@@ -67,9 +67,11 @@ public class ExplosionEffect : MonoBehaviour
     {
         ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
         size.enabled = true;
-        ParticleSystem.MinMaxCurve mm = new ParticleSystem.MinMaxCurve();
-        mm.mode = ParticleSystemCurveMode.Curve;
-        mm.curve = new AnimationCurve(new Keyframe(0f, from), new Keyframe(1f, to));
+        ParticleSystem.MinMaxCurve mm = new()
+        {
+            mode = ParticleSystemCurveMode.Curve,
+            curve = new AnimationCurve(new Keyframe(0f, from), new Keyframe(1f, to))
+        };
         size.size = mm;
     }
 
@@ -97,7 +99,7 @@ public class ExplosionEffect : MonoBehaviour
         }
 
         BeginLayers();
-        Vector3 front = new Vector3(position.x, position.y, -0.6f);
+        Vector3 front = new(position.x, position.y, -0.6f);
         EmitLayer(flashPs, front, color, 1, Vector2.zero, 0f, 1.15f * scale, 0.1f, Random.Range(0f, 6.28f));
         int sparkCount = Mathf.RoundToInt(8f * scale);
         for (int i = 0; i < sparkCount; i++)
@@ -110,7 +112,7 @@ public class ExplosionEffect : MonoBehaviour
         smokeColor.a = 0.55f;
         for (int i = 0; i < 3; i++)
         {
-            Vector2 drift = new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(0.3f, 0.9f));
+            Vector2 drift = new(Random.Range(-0.4f, 0.4f), Random.Range(0.3f, 0.9f));
             EmitLayer(smokePs, front, smokeColor, 1, drift, 0f,
                 Random.Range(0.8f, 1.3f) * scale, Random.Range(0.7f, 0.9f), Random.Range(0f, 6.28f));
         }
@@ -131,7 +133,7 @@ public class ExplosionEffect : MonoBehaviour
         transform.position = position;
         transform.rotation = Quaternion.identity;
         BeginLayers();
-        Vector3 front = new Vector3(position.x, position.y, -0.6f);
+        Vector3 front = new(position.x, position.y, -0.6f);
         EmitLayer(flashPs, front, color, 1, Vector2.zero, 0f, 0.5f * scale, 0.06f, Random.Range(0f, 6.28f));
         for (int i = 0; i < 3; i++)
         {
@@ -159,13 +161,15 @@ public class ExplosionEffect : MonoBehaviour
     {
         if (ps == null) return;
         if (!ps.isPlaying) ps.Play();
-        ParticleSystem.EmitParams ep = new ParticleSystem.EmitParams();
-        ep.position = pos;
-        ep.startColor = color;
-        ep.startSize = size;
-        ep.startLifetime = lifetime;
-        ep.velocity = velocity;
-        ep.rotation = rotation;
+        ParticleSystem.EmitParams ep = new()
+        {
+            position = pos,
+            startColor = color,
+            startSize = size,
+            startLifetime = lifetime,
+            velocity = velocity,
+            rotation = rotation
+        };
         ps.Emit(ep, 1);
     }
 

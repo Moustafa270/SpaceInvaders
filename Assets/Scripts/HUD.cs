@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// Builds the full HUD in code (Canvas + legacy UI Text) so no inspector
 /// wiring is needed: score / high score / wave / lives / centre messages.
 /// </summary>
+[RequireComponent(typeof(Canvas))]
 public class HUD : MonoBehaviour
 {
     private Text scoreText;
@@ -66,7 +67,7 @@ public class HUD : MonoBehaviour
         bg.color = new Color(0f, 0f, 0f, 0.55f);
         bg.raycastTarget = false;
 
-        GameObject fillGo = new GameObject("BossFill");
+        GameObject fillGo = new("BossFill");
         fillGo.transform.SetParent(bossRoot.transform, false);
         bossFill = fillGo.AddComponent<RectTransform>();
         bossFill.anchorMin = Vector2.zero;
@@ -92,7 +93,7 @@ public class HUD : MonoBehaviour
     private Text CreateText(string objName, Font font, int size, Color color, TextAnchor alignment,
         Vector2 anchor, Vector2 offset, Vector2 rectSize)
     {
-        GameObject go = new GameObject(objName);
+        GameObject go = new(objName);
         go.transform.SetParent(transform, false);
         RectTransform rt = go.AddComponent<RectTransform>();
         rt.anchorMin = anchor;

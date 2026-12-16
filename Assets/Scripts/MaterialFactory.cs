@@ -9,7 +9,7 @@ using UnityEngine;
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class MaterialFactory
 {
-    private static readonly Dictionary<int, Material> Cache = new Dictionary<int, Material>();
+    private static readonly Dictionary<int, Material> Cache = new();
     private static Mesh coneMesh;
 
     public static Material Emissive(Color color, float intensity = 1.4f, float smoothness = 0.35f)
@@ -27,8 +27,10 @@ public static class MaterialFactory
 
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
-        Material mat = new Material(shader);
-        mat.name = "Emissive_" + color.ToString();
+        Material mat = new(shader)
+        {
+            name = "Emissive_" + color.ToString()
+        };
 
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
@@ -44,7 +46,7 @@ public static class MaterialFactory
         return mat;
     }
 
-    private static readonly Dictionary<string, Material> FresnelCache = new Dictionary<string, Material>();
+    private static readonly Dictionary<string, Material> FresnelCache = new();
 
     /// <summary>
     /// Custom fresnel-rim material (Custom/NeonFresnel): lit diffuse/specular
@@ -63,8 +65,10 @@ public static class MaterialFactory
             FresnelCache.Remove(key);
         }
 
-        Material mat = new Material(shader);
-        mat.name = "Fresnel_" + color.ToString();
+        Material mat = new(shader)
+        {
+            name = "Fresnel_" + color.ToString()
+        };
         mat.SetColor("_Color", color);
         Color rim = Color.Lerp(color, new Color(0.7f, 0.95f, 1f), 0.35f);
         mat.SetColor("_RimColor", rim);
@@ -79,7 +83,7 @@ public static class MaterialFactory
 
     public static Material Plain(Color color) => Emissive(color, 0.05f, 0.55f);
 
-    private static readonly Dictionary<string, Material> FxCache = new Dictionary<string, Material>();
+    private static readonly Dictionary<string, Material> FxCache = new();
 
     /// <summary>Kenney-sprite material for particles: additive (glow) or alpha-blended (smoke) via Custom/FxUnlit.</summary>
     public static Material Fx(Texture2D tex, bool additive, float intensity = 1f, Color? tint = null)
@@ -94,8 +98,10 @@ public static class MaterialFactory
         }
         Shader shader = Shader.Find("Custom/FxUnlit");
         if (shader == null) return Emissive(Color.white, 1.5f);
-        Material mat = new Material(shader);
-        mat.name = "Fx_" + key;
+        Material mat = new(shader)
+        {
+            name = "Fx_" + key
+        };
         if (tex != null && mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
         // SrcAlpha=5, One=1 (additive) / OneMinusSrcAlpha=10 (alpha blend)
         mat.SetFloat("_SrcBlend", 5f);
@@ -128,7 +134,7 @@ public static class MaterialFactory
     public static GameObject ConePart(string partName, Transform parent,
         Vector3 localPosition, Vector3 localScale, Material material, Vector3 euler = default)
     {
-        GameObject go = new GameObject(partName);
+        GameObject go = new(partName);
         go.AddComponent<MeshFilter>().sharedMesh = GetConeMesh();
         go.AddComponent<MeshRenderer>().sharedMaterial = material;
         go.transform.SetParent(parent, false);
@@ -142,7 +148,7 @@ public static class MaterialFactory
     {
         if (coneMesh != null) return coneMesh;
         const int segments = 16;
-        var verts = new List<Vector3> { new Vector3(0f, 0.5f, 0f) };
+        var verts = new List<Vector3> { new(0f, 0.5f, 0f) };
         var tris = new List<int>();
         for (int i = 0; i < segments; i++)
         {
@@ -169,7 +175,7 @@ public static class MaterialFactory
     {
         Transform t = parent.Find(childName);
         if (t != null) return t;
-        GameObject go = new GameObject(childName);
+        GameObject go = new(childName);
         go.transform.SetParent(parent, false);
         return go.transform;
     }

@@ -21,7 +21,7 @@ public partial class Projectile
 
     private static MotionProfile MotionFor(ProjectileStyle style, float terminalSpeed)
     {
-        MotionProfile p = new MotionProfile();
+        MotionProfile p = new();
         switch (style)
         {
             case ProjectileStyle.Pea:
@@ -61,7 +61,7 @@ public partial class Projectile
 
     private Vector2 ComputeAcceleration(float stepAge)
     {
-        Vector2 acc = new Vector2(0f, -gravity);
+        Vector2 acc = new(0f, -gravity);
         float speed = Velocity.magnitude;
         if (speed > 0.001f)
         {
@@ -75,7 +75,7 @@ public partial class Projectile
             }
             if (Style == ProjectileStyle.Orb)
             {
-                Vector2 perp = new Vector2(-n.y, n.x);
+                Vector2 perp = new(-n.y, n.x);
                 float wob = Mathf.Sin(stepAge * Mathf.PI * 2f * wobbleFreq) * wobbleAccel * Mathf.Exp(-stepAge * 0.6f);
                 acc += perp * wob;
             }
@@ -131,7 +131,7 @@ public partial class Projectile
         float turnRate = Mathf.Lerp(2.2f, 4.5f, Mathf.Clamp01(stepAge / 0.5f));
         float maxTurn = turnRate * stepDt;
         float newAng = curAng + Mathf.Clamp(delta, -maxTurn, maxTurn);
-        Vector2 heading = new Vector2(Mathf.Cos(newAng), Mathf.Sin(newAng));
+        Vector2 heading = new(Mathf.Cos(newAng), Mathf.Sin(newAng));
         float spd = Velocity.magnitude;
         if (spd > 0.001f) Velocity = heading * spd;
         lastHeading = heading;

@@ -15,7 +15,7 @@ using System.Collections.Generic;
 /// <typeparam name="T">Pooled component type (all pools hold MonoBehaviours).</typeparam>
 public class ObjectPool<T> : IEnumerable<T> where T : UnityEngine.Component
 {
-    private readonly List<T> items = new List<T>();
+    private readonly List<T> items = new();
 
     public int Count => items.Count;
 

@@ -10,7 +10,7 @@ using UnityEngine;
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class FxTextures
 {
-    private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
+    private static readonly Dictionary<string, Texture2D> Cache = new();
     private static bool loaded;
     private static Texture2D whiteFallback;
 

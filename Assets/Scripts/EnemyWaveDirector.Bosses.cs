@@ -42,7 +42,7 @@ public partial class EnemyWaveDirector
 
         float side = Random.value < 0.5f ? -1f : 1f;
         // Spawn just outside the view but INSIDE the side-exit despawn threshold (HalfWidth + 2.8).
-        Vector3 pos = new Vector3(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
+        Vector3 pos = new(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
         string mothershipName = MothershipShips[Random.Range(0, MothershipShips.Length)];
         Invader inv = SpawnInvader(pos, 4, EnemyBehavior.Waypoint, 0.75f, shipName: mothershipName,
             archetype: EnemyArchetype.Mothership, health: Mathf.Min(60, 36 + wave * 2));
@@ -54,7 +54,7 @@ public partial class EnemyWaveDirector
 
         // Nose-down prep + roll toward travel direction (verified in playtest screenshots).
         inv.RollModel(side < 0f ? 90f : -90f);
-        Vector3 exit = new Vector3(-side * (manager.HalfWidth + 3.5f), 3.8f, 0f);
+        Vector3 exit = new(-side * (manager.HalfWidth + 3.5f), 3.8f, 0f);
         inv.SetWaypoints(new[] { exit });
 
         capitalRef = inv;
@@ -86,7 +86,7 @@ public partial class EnemyWaveDirector
         carrierSpawnedThisWave = true;
 
         float x = Random.Range(-2f, 2f);
-        Vector3 pos = new Vector3(x, manager.TopY + 2.4f, 0f);
+        Vector3 pos = new(x, manager.TopY + 2.4f, 0f);
         Invader inv = SpawnInvader(pos, 3, EnemyBehavior.Holder, 1.05f, shipName: "Ironhold",
             archetype: EnemyArchetype.MotherCarrier, health: Mathf.Min(24, 12 + (wave - 1) * 2));
         // Measured Ironhold bounds 1.52 x 3.75 (slight pad).
@@ -107,7 +107,7 @@ public partial class EnemyWaveDirector
         Vector3 c = carrierRef.transform.position;
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector3 pos = new Vector3(c.x + side * 0.5f, c.y - 1.6f, 0f);
+            Vector3 pos = new(c.x + side * 0.5f, c.y - 1.6f, 0f);
             Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f, shipName: "Dustwing",
                 archetype: EnemyArchetype.Diver);
             Vector3 target = manager.Player != null

@@ -39,7 +39,7 @@ public partial class PlayerController : MonoBehaviour
     public bool Invulnerable { get; private set; }
     /// <summary>Smoothed actual lateral velocity (units/s); projectiles inherit a per-style fraction of it.</summary>
     public Vector2 CurrentVelocity { get; private set; }
-    public readonly Vector2 HalfExtents = new Vector2(0.80f, 0.42f);
+    public readonly Vector2 HalfExtents = new(0.80f, 0.42f);
 
     private GameManager manager;
     private Transform model;
@@ -62,7 +62,7 @@ public partial class PlayerController : MonoBehaviour
     private float laserImpactTimer;
     private float laserShakeTimer;
     private readonly System.Collections.Generic.Dictionary<Invader, float> laserDamage =
-        new System.Collections.Generic.Dictionary<Invader, float>();
+        new();
 
     private void Awake()
     {
@@ -75,13 +75,13 @@ public partial class PlayerController : MonoBehaviour
         manager = FindAnyObjectByType<GameManager>();
         if (lightning == null)
         {
-            GameObject go = new GameObject("LightningEffect");
+            GameObject go = new("LightningEffect");
             lightning = go.AddComponent<LightningEffect>();
             lightning.Build();
         }
         if (beam == null)
         {
-            GameObject beamGo = new GameObject("BeamEffect");
+            GameObject beamGo = new("BeamEffect");
             beam = beamGo.AddComponent<BeamEffect>();
             beam.Build();
         }
@@ -141,7 +141,7 @@ public partial class PlayerController : MonoBehaviour
 
         if (dtMove > 0f)
         {
-            Vector2 instant = new Vector2((pos.x - prevX) / dtMove, 0f);
+            Vector2 instant = new((pos.x - prevX) / dtMove, 0f);
             CurrentVelocity = Vector2.Lerp(CurrentVelocity, instant, 0.5f);
         }
         else

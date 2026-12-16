@@ -9,7 +9,7 @@ public partial class Projectile
         float intensity, Color tint, float rate, float lifetime, float size,
         float speedMin, float speedMax, bool cone, float coneAngle, bool grow)
     {
-        GameObject go = new GameObject("Emitter");
+        GameObject go = new("Emitter");
         go.transform.SetParent(parent, false);
         go.transform.localPosition = localPos;
         if (cone) go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -55,7 +55,7 @@ public partial class Projectile
 
         ParticleSystem.ColorOverLifetimeModule color = ps.colorOverLifetime;
         color.enabled = true;
-        Gradient grad = new Gradient();
+        Gradient grad = new();
         grad.SetKeys(
             new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
             new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
@@ -66,9 +66,11 @@ public partial class Projectile
         AnimationCurve curve = grow
             ? AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.6f)
             : new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.25f));
-        ParticleSystem.MinMaxCurve mm = new ParticleSystem.MinMaxCurve();
-        mm.mode = ParticleSystemCurveMode.Curve;
-        mm.curve = curve;
+        ParticleSystem.MinMaxCurve mm = new()
+        {
+            mode = ParticleSystemCurveMode.Curve,
+            curve = curve
+        };
         sizeMod.size = mm;
 
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

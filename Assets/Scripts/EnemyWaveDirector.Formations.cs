@@ -47,7 +47,7 @@ public partial class EnemyWaveDirector
         {
             for (int i = 1; i <= 2; i++)
             {
-                Vector3 pos = new Vector3(centerX + side * i * 1.05f, leaderY + i * 0.75f, 0f);
+                Vector3 pos = new(centerX + side * i * 1.05f, leaderY + i * 0.75f, 0f);
                 Invader wing = SpawnInvader(pos, 1, EnemyBehavior.Sine, 1.25f, shipName: "Azurite");
                 wing.SineAmplitude = 0.35f;
                 wing.SineFrequency = 0.8f;
@@ -106,8 +106,8 @@ public partial class EnemyWaveDirector
             float spawnX = anchorX - side * i * 1.05f;
             float spawnY = y0 + i * 0.25f;
             Invader inv = SpawnInvader(new Vector3(spawnX, spawnY, 0f), 1, EnemyBehavior.Waypoint, 1.7f, shipName: "Nightjar");
-            Vector3 mid = new Vector3(spawnX * 0.45f, 2.0f, 0f);
-            Vector3 exit = new Vector3(mid.x, manager.BottomY - 2.5f, 0f);
+            Vector3 mid = new(spawnX * 0.45f, 2.0f, 0f);
+            Vector3 exit = new(mid.x, manager.BottomY - 2.5f, 0f);
             inv.SetWaypoints(new[] { mid, exit });
         }
     }

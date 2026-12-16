@@ -6,7 +6,7 @@ public class MysteryUfo : MonoBehaviour
     public bool IsActive => gameObject.activeSelf;
     public int Points { get; private set; }
     public float Speed = 2.8f;
-    public readonly Vector2 HalfExtents = new Vector2(0.80f, 0.32f);
+    public readonly Vector2 HalfExtents = new(0.80f, 0.32f);
 
     private GameManager manager;
     private Transform model;
