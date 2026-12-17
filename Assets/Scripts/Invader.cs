@@ -298,7 +298,7 @@ public partial class Invader : MonoBehaviour
                 shieldBubble.SetActive(shieldUp);
                 if (shieldUp)
                 {
-                    float pulse = 0.5f * (1f + Mathf.Sin(age * 5f) * 0.07f);
+                    float pulse = 0.38f * (1f + Mathf.Sin(age * 5f) * 0.07f);
                     shieldBubble.transform.localScale = Vector3.one * pulse;
                 }
             }

@@ -41,6 +41,7 @@ public class MysteryUfo : MonoBehaviour
                 new Vector3(i * 0.32f, -0.14f, -0.34f), Vector3.one * 0.12f,
                 MaterialFactory.Emissive(new Color(1f, 0.85f, 0.35f), 2.6f));
         }
+        model.localScale = Vector3.one * 0.75f;
     }
 
     public void Spawn(float halfWidth, int points)

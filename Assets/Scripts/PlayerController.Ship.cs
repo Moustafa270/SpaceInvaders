@@ -48,7 +48,7 @@ public partial class PlayerController
         flame = MaterialFactory.ConePart("ThrusterFlame", model,
             new Vector3(0f, -0.34f, 0f), new Vector3(0.30f, 0.45f, 0.30f),
             MaterialFactory.Emissive(new Color(1f, 0.55f, 0.15f), 2.8f), new Vector3(0f, 0f, 180f)).transform;
-        model.localScale = Vector3.one * 1.25f;
+        model.localScale = Vector3.one * 0.94f;
         modelBaseRotation = model.localRotation;
         modelBaseScale = model.localScale;
         modelBaseLocalPosition = model.localPosition;

@@ -8,7 +8,7 @@ public partial class GameManager
     public void SpawnExplosion(Vector3 position, Color color, float scale = 1f)
     {
         explosionPool.GetOrCreate(fx => !fx.gameObject.activeSelf, CreateExplosion)
-            .Play(position, color, scale);
+            .Play(position, color, scale * 0.75f);
     }
 
     private ExplosionEffect CreateExplosion()
@@ -24,7 +24,7 @@ public partial class GameManager
     public void SpawnHitSparks(Vector3 position, Color color, float scale = 1f, Vector2 dir = default)
     {
         explosionPool.GetOrCreate(fx => !fx.gameObject.activeSelf, CreateExplosion)
-            .PlayHitSparks(position, color, scale, dir);
+            .PlayHitSparks(position, color, scale * 0.75f, dir);
     }
 
     private FxPuff CreateMuzzlePuff(int index)
@@ -45,10 +45,10 @@ public partial class GameManager
         FxPuff puff = muzzlePool.FindAvailable(q => q.IsFree);
         if (puff != null)
         {
-            puff.Play(p, color, rot, Random.Range(0.65f, 1.0f), 0.07f);
+            puff.Play(p, color, rot, Random.Range(0.49f, 0.75f), 0.07f);
             return;
         }
-        muzzlePool.Add(CreateMuzzlePuff(muzzlePool.Count)).Play(p, color, rot, 0.8f, 0.07f);
+        muzzlePool.Add(CreateMuzzlePuff(muzzlePool.Count)).Play(p, color, rot, 0.6f, 0.07f);
     }
 
     private FxPuff CreateMuzzleSmokePuff(int index)
@@ -72,11 +72,11 @@ public partial class GameManager
         FxPuff puff = muzzleSmokePool.FindAvailable(q => q.IsFree);
         if (puff != null)
         {
-            puff.Play(p, tint, Random.Range(0f, 6.283f), Random.Range(0.45f, 0.65f), 0.55f, vel);
+            puff.Play(p, tint, Random.Range(0f, 6.283f), Random.Range(0.34f, 0.49f), 0.55f, vel);
             return;
         }
         muzzleSmokePool.Add(CreateMuzzleSmokePuff(muzzleSmokePool.Count)).Play(
-            p, tint, Random.Range(0f, 6.283f), 0.55f, 0.55f, vel);
+            p, tint, Random.Range(0f, 6.283f), 0.41f, 0.55f, vel);
     }
 
     private FxPuff CreateTrailPuff(int index)
@@ -94,7 +94,7 @@ public partial class GameManager
     {
         Vector3 p = new(position.x, position.y, -0.6f);
         trailPool.GetOrCreate(q => q.IsFree, () => CreateTrailPuff(trailPool.Count))
-            .Play(p, tint, rotationRad, size, life, velocity);
+            .Play(p, tint, rotationRad, size * 0.75f, life, velocity);
     }
 
     private FloatingText CreateFloatingText()

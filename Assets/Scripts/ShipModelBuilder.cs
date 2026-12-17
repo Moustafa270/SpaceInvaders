@@ -7,12 +7,17 @@ using UnityEngine;
 /// (PlayerController) and enemy ships (Invader). Returns null when the
 /// prefab is unavailable (missing local-only asset pack) or has no mesh,
 /// so callers fall back to their primitive-built models. The prefab's
-/// baked local scale/orientation is kept (carrier pose etc.).
+/// baked orientation is kept (carrier pose etc.); its scale is multiplied
+/// by <see cref="ModelScale"/> so prefab ships match the smaller
+/// primitive-built models.
 /// Pass a <paramref name="cache"/> to Resources.Load each prefab only
 /// once per session (Invader does; the player loads a single ship).
 /// </summary>
 public static class ShipModelBuilder
 {
+    /// <summary>Uniform shrink applied to every prefab ship (visual only; hitboxes are separate).</summary>
+    public const float ModelScale = 0.75f;
+
     public static Transform TryBuild(string resourcesPath, Transform parent,
         Dictionary<string, GameObject> cache = null)
     {
@@ -41,6 +46,7 @@ public static class ShipModelBuilder
         }
         inst.name = "Model";
         inst.transform.SetParent(parent, false);
+        inst.transform.localScale *= ModelScale;
         return inst.transform;
     }
 }

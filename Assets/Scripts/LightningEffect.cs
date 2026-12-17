@@ -21,11 +21,11 @@ public class LightningEffect : MonoBehaviour
     public void Build()
     {
         if (line != null) return;
-        halo = MakeLine(0.22f, 0.12f, new Color(0.5f, 0.8f, 1.6f, 0.3f));
-        line = MakeLine(0.09f, 0.04f, new Color(1.4f, 1.7f, 2.4f, 1f));
+        halo = MakeLine(0.17f, 0.09f, new Color(0.5f, 0.8f, 1.6f, 0.3f));
+        line = MakeLine(0.07f, 0.03f, new Color(1.4f, 1.7f, 2.4f, 1f));
         branches = new LineRenderer[2];
         for (int i = 0; i < branches.Length; i++)
-            branches[i] = MakeLine(0.045f, 0.02f, new Color(1.1f, 1.4f, 2.0f, 0.8f));
+            branches[i] = MakeLine(0.034f, 0.015f, new Color(1.1f, 1.4f, 2.0f, 0.8f));
         gameObject.SetActive(false);
     }
 

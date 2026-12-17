@@ -158,7 +158,8 @@ public partial class Projectile : MonoBehaviour
         age = 0f;
         trailDistance = 0f;
         pierceHitSet.Clear();
-        baseModelScale = modelScale;
+        // Visual-only shrink: extents below stay unscaled so hit resolution is unchanged.
+        baseModelScale = modelScale * 0.75f;
         baseHalfExtents = BaseExtentsFor(style);
         HalfExtents = baseHalfExtents * extentsScale;
         ActivateStyle(style);

@@ -76,7 +76,7 @@ public class Pickup : MonoBehaviour
         GameObject go = new("Halo");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0f, -0.25f);
-        go.transform.localScale = Vector3.one * 0.55f;
+        go.transform.localScale = Vector3.one * 0.42f;
         Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
             new Vector2(0.5f, 0.5f), 128f);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -122,12 +122,12 @@ public class Pickup : MonoBehaviour
         {
             float spinSpeed = Type == PickupType.Weapon ? 130f : 70f;
             model.Rotate(0f, 0f, spinSpeed * dt);
-            float pulse = 1f + Mathf.Sin(age * 6f) * 0.08f;
+            float pulse = 0.75f * (1f + Mathf.Sin(age * 6f) * 0.08f);
             model.localScale = Vector3.one * pulse;
         }
         if (halo != null)
         {
-            float hp = 0.55f * (1f + Mathf.Sin(age * 6f) * 0.12f);
+            float hp = 0.42f * (1f + Mathf.Sin(age * 6f) * 0.12f);
             halo.transform.localScale = Vector3.one * hp;
         }
 

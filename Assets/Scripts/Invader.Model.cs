@@ -13,7 +13,7 @@ public partial class Invader
         GameObject go = new("ShieldBubble");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = new Vector3(0f, 0f, -0.35f);
-        go.transform.localScale = Vector3.one * 0.5f;
+        go.transform.localScale = Vector3.one * 0.38f;
         Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
             new Vector2(0.5f, 0.5f), 128f);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -105,6 +105,6 @@ public partial class Invader
                 new Vector3(0f, 0f, -16f));
         }
         frameB.SetActive(false);
-        model.localScale = Vector3.one * (TypeIndex == 4 ? 3.2f : (TypeIndex == 3 ? 1.7f : 0.92f));
+        model.localScale = Vector3.one * (TypeIndex == 4 ? 2.4f : (TypeIndex == 3 ? 1.28f : 0.69f));
     }
 }

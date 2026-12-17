@@ -40,17 +40,17 @@ public class HUD : MonoBehaviour
 
         Font font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Helvetica", "sans-serif" }, 42);
 
-        scoreText = CreateText("ScoreText", font, 38, Color.white, TextAnchor.UpperLeft,
+        scoreText = CreateText("ScoreText", font, 28, Color.white, TextAnchor.UpperLeft,
             new Vector2(0f, 1f), new Vector2(28f, -34f), new Vector2(480f, 60f));
-        highText = CreateText("HighText", font, 34, new Color(1f, 0.85f, 0.35f), TextAnchor.UpperCenter,
+        highText = CreateText("HighText", font, 26, new Color(1f, 0.85f, 0.35f), TextAnchor.UpperCenter,
             new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(520f, 60f));
-        waveText = CreateText("WaveText", font, 38, new Color(1f, 0.55f, 0.95f), TextAnchor.UpperRight,
+        waveText = CreateText("WaveText", font, 28, new Color(1f, 0.55f, 0.95f), TextAnchor.UpperRight,
             new Vector2(1f, 1f), new Vector2(-28f, -34f), new Vector2(480f, 60f));
-        livesText = CreateText("LivesText", font, 34, new Color(0.45f, 0.95f, 1f), TextAnchor.LowerLeft,
+        livesText = CreateText("LivesText", font, 26, new Color(0.45f, 0.95f, 1f), TextAnchor.LowerLeft,
             new Vector2(0f, 0f), new Vector2(28f, 16f), new Vector2(480f, 56f));
-        shotText = CreateText("ShotText", font, 34, new Color(1f, 0.7f, 0.3f), TextAnchor.LowerRight,
+        shotText = CreateText("ShotText", font, 26, new Color(1f, 0.7f, 0.3f), TextAnchor.LowerRight,
             new Vector2(1f, 0f), new Vector2(-28f, 16f), new Vector2(480f, 56f));
-        CreateText("HintText", font, 22, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerCenter,
+        CreateText("HintText", font, 17, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerCenter,
             new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1100f, 44f))
             .text = "A/D or ←/→ move · SPACE fire · ESC pause · R restart";
 
@@ -79,13 +79,13 @@ public class HUD : MonoBehaviour
         fillImg.color = new Color(1f, 0.35f, 0.6f);
         fillImg.raycastTarget = false;
 
-        bossNameText = CreateText("BossNameText", font, 24, new Color(1f, 0.6f, 0.75f), TextAnchor.LowerCenter,
+        bossNameText = CreateText("BossNameText", font, 18, new Color(1f, 0.6f, 0.75f), TextAnchor.LowerCenter,
             new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(520f, 30f));
         bossRoot.SetActive(false);
 
-        messageText = CreateText("MessageText", font, 72, Color.white, TextAnchor.MiddleCenter,
+        messageText = CreateText("MessageText", font, 54, Color.white, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(1200f, 110f));
-        subMessageText = CreateText("SubMessageText", font, 30, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleCenter,
+        subMessageText = CreateText("SubMessageText", font, 23, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.53f), Vector2.zero, new Vector2(1200f, 70f));
         ClearMessage();
     }

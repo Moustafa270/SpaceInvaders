@@ -54,11 +54,11 @@ public class Starfield : MonoBehaviour
         halfWidth = halfHeight * (cam != null ? cam.aspect : 1.6f);
 
         // Far layer: tiny, dim, slow.
-        AddStars(70, 10f, 12f, 0.45f, 0.65f, 0.03f, 0.06f, 1f, 0.5f, 1.0f);
+        AddStars(70, 10f, 12f, 0.45f, 0.65f, 0.022f, 0.045f, 1f, 0.5f, 1.0f);
         // Mid layer: small dots, moderate speed.
-        AddStars(70, 6.5f, 9.5f, 1.1f, 1.7f, 0.05f, 0.09f, 1f, 0.9f, 1.5f);
+        AddStars(70, 6.5f, 9.5f, 1.1f, 1.7f, 0.038f, 0.068f, 1f, 0.9f, 1.5f);
         // Near layer: fast vertical streaks sell the forward flight.
-        AddStars(45, 3f, 5.5f, 2.4f, 3.4f, 0.035f, 0.06f, 4f, 1.2f, 2.0f);
+        AddStars(45, 3f, 5.5f, 2.4f, 3.4f, 0.026f, 0.045f, 4f, 1.2f, 2.0f);
 
         CreatePlanets();
     }
@@ -80,9 +80,9 @@ public class Starfield : MonoBehaviour
 
         // Hero planet (upper-right, like the old primitive), a nearer smaller
         // one, and a tiny distant one — each on its own depth plane.
-        AddPlanetSprite(10.5f, 3.2f, 0.45f, halfWidth * 0.82f, halfHeight * 0.70f);
-        AddPlanetSprite(9.0f, 1.9f, 0.65f, -halfWidth * 0.62f, halfHeight * 0.30f);
-        AddPlanetSprite(11.5f, 1.2f, 0.35f, halfWidth * 0.20f, -halfHeight * 0.15f);
+        AddPlanetSprite(10.5f, 2.4f, 0.45f, halfWidth * 0.82f, halfHeight * 0.70f);
+        AddPlanetSprite(9.0f, 1.43f, 0.65f, -halfWidth * 0.62f, halfHeight * 0.30f);
+        AddPlanetSprite(11.5f, 0.9f, 0.35f, halfWidth * 0.20f, -halfHeight * 0.15f);
     }
 
     private void AddPlanetSprite(float z, float diameter, float speed, float x, float y)

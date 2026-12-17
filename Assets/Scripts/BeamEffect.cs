@@ -13,8 +13,8 @@ public class BeamEffect : MonoBehaviour
     public void Build()
     {
         if (core != null) return;
-        halo = MakeLine(0.34f, 0.20f, new Color(0.3f, 1.4f, 1.8f, 0.28f));
-        core = MakeLine(0.13f, 0.06f, new Color(1.6f, 2.6f, 3.0f, 1f));
+        halo = MakeLine(0.26f, 0.15f, new Color(0.3f, 1.4f, 1.8f, 0.28f));
+        core = MakeLine(0.10f, 0.045f, new Color(1.6f, 2.6f, 3.0f, 1f));
         gameObject.SetActive(false);
     }
 

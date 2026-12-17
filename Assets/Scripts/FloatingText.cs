@@ -25,16 +25,16 @@ public class FloatingText : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(360f, 80f);
+        rt.sizeDelta = new Vector2(300f, 64f);
 
         txt = gameObject.AddComponent<Text>();
         Font font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Helvetica", "sans-serif" }, 42);
         if (font != null)
         {
-            font.RequestCharactersInTexture("+0123456789", 42, FontStyle.Bold);
+            font.RequestCharactersInTexture("+0123456789", 32, FontStyle.Bold);
             txt.font = font;
         }
-        txt.fontSize = 42;
+        txt.fontSize = 32;
         txt.fontStyle = FontStyle.Bold;
         txt.alignment = TextAnchor.MiddleCenter;
         txt.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -42,7 +42,7 @@ public class FloatingText : MonoBehaviour
         txt.raycastTarget = false;
         Outline outline = gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
-        outline.effectDistance = new Vector2(2f, -2f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
         gameObject.SetActive(false);
     }
 
@@ -54,7 +54,7 @@ public class FloatingText : MonoBehaviour
         float x = (sp.x / Mathf.Max(1f, Screen.width) - 0.5f) * 1920f;
         float y = (sp.y / Mathf.Max(1f, Screen.height) - 0.5f) * 1080f;
         rt.anchoredPosition = new Vector2(x, y);
-        if (txt.font != null) txt.font.RequestCharactersInTexture(content, 42, FontStyle.Bold);
+        if (txt.font != null) txt.font.RequestCharactersInTexture(content, 32, FontStyle.Bold);
         txt.text = content;
         baseColor = color;
         txt.color = color;
