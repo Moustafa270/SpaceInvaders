@@ -14,21 +14,40 @@ public partial class EnemyWaveDirector
             mothershipPrefabs[i] = ShipCatalog.Load(ShipCatalog.Motherships[i]);
     }
 
-    /// <summary>Forces mesh upload + shader variant compilation during the wave intro, offscreen.</summary>
+    /// <summary>Forces mesh upload + shader variant compilation during the wave intro, invisibly.</summary>
     private System.Collections.IEnumerator WarmupBosses()
     {
         var prefabs = new System.Collections.Generic.List<GameObject>();
         if (carrierPrefab != null) prefabs.Add(carrierPrefab);
         if (mothershipPrefabs != null)
             foreach (GameObject p in mothershipPrefabs) if (p != null) prefabs.Add(p);
+        if (prefabs.Count == 0) yield break;
+
+        // Stage far outside the gameplay view (the main camera only spans y in [-TopY, TopY])
+        // and render through a temporary camera into a 1x1 texture, so the warm-up frames
+        // never appear on screen while still exercising the real mesh/material pipeline.
+        Vector3 origin = new(0f, -1000f, 0f);
+        RenderTexture warmTarget = RenderTexture.GetTemporary(1, 1, 16);
+        GameObject camGo = new("BossWarmupCamera");
+        Camera warmCam = camGo.AddComponent<Camera>();
+        if (Camera.main != null) warmCam.CopyFrom(Camera.main);
+        warmCam.transform.SetPositionAndRotation(origin + new Vector3(0f, 0f, -10f), Quaternion.identity);
+        warmCam.clearFlags = CameraClearFlags.SolidColor;
+        warmCam.backgroundColor = Color.black;
+        warmCam.targetTexture = warmTarget;
+
         foreach (GameObject prefab in prefabs)
         {
             GameObject warm = Instantiate(prefab);
-            warm.transform.position = new Vector3(0f, -4.5f, 5f);
+            warm.transform.position = origin;
             yield return null;
             Destroy(warm);
             yield return null;
         }
+
+        warmCam.targetTexture = null;
+        Destroy(camGo);
+        RenderTexture.ReleaseTemporary(warmTarget);
     }
 
     private void SpawnCapital()
