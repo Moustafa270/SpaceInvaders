@@ -119,8 +119,9 @@ Three compounding effects, all observed repeatedly:
 - **Fresh clone renders primitive ships:** expected — the FBX ships live in
   gitignored packs. The game falls back by design; don't chase missing
   meshes as a bug without checking `.gitignore`.
-- **`InputSystem_Actions.inputactions` is unused.** Input actions are built
-  in code (`PlayerController.OnEnable`). Editing the asset does nothing.
+- **No `.inputactions` asset.** The template's `InputSystem_Actions` was
+  unused (actions are built in code, `PlayerController.OnEnable`) and was
+  removed in cleanup, along with its ProjectSettings references.
 - **Magenta objects:** a Built-in Standard material in this URP project
   (check the material's shader if anything renders pink).
 - **Scene YAML conflicts:** `.unity`/`.prefab` files merge badly. Serialize

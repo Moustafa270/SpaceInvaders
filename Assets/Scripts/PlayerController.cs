@@ -49,7 +49,7 @@ public partial class PlayerController : MonoBehaviour
     private float recoilOffset;
     private float recoilPitch;
     private int volleyCounter;
-    private const string PlayerShipName = "Thresher";
+    private const string PlayerShipName = "Sparrow";
     private Transform flame;
     private InputActionMap actionMap;
     private InputAction moveAction;

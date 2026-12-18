@@ -24,20 +24,10 @@ Assets/Screenshots/
 
 # Asset Store packs — local-only, do not redistribute.
 # Game code falls back to primitive models when absent.
-Assets/R35/
-Assets/R35.meta
-Assets/F3_Corvette/
-Assets/F3_Corvette.meta
 Assets/JackpotAssets/
 Assets/JackpotAssets.meta
-Assets/PolyAnarchy/
-Assets/PolyAnarchy.meta
-Assets/SF_Fighter/
-Assets/SF_Fighter.meta
 Assets/Sparrow_Fighter/
 Assets/Sparrow_Fighter.meta
-Assets/USS-Virginia/
-Assets/USS-Virginia.meta
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/

@@ -174,12 +174,13 @@ Step by step:
 
 | Pack | Status | Used for |
 |---|---|---|
-| Dropship R35 (Asset Store) | Prepared locally, gitignored | Retired: former carrier boss, replaced by Jackpot Ironhold |
-| JackpotAssets FreeShipPack | Prepared locally, gitignored | 9 enemy formation skins + Thresher player ship + bosses: Ironhold carrier (bounds 1.52×3.75), Meridian/Sovereign motherships (pre-roll 1.77×5.00 / 1.98×5.00), all under `Resources/Ships/` |
-| F3 Corvette (Asset Store) | Prepared locally, gitignored | Retired: former capital crosser, replaced by Meridian/Sovereign |
+| Dropship R35 (Asset Store) | Retired; source removed in cleanup | Former carrier boss, replaced by Jackpot Ironhold |
+| JackpotAssets FreeShipPack | Prepared locally, gitignored | Enemy formation skins + bosses: Ironhold carrier (bounds 1.52×3.75), Meridian/Sovereign motherships (pre-roll 1.77×5.00 / 1.98×5.00), all under `Resources/Ships/` |
+| F3 Corvette (Asset Store) | Retired; source removed in cleanup | Former capital crosser, replaced by Meridian/Sovereign |
+| Sparrow_Fighter (Ebal Studios) | Orange mesh only, gitignored (source pack pruned in cleanup) | Player ship; URP material/textures prepared under `Resources/Ships/` |
 | Kenney Planets (CC0) | 10 PNGs committed in `Resources/Planets/` | Background planet sprites |
-| Kenney Particle Pack (CC0) | 25-sprite prepared subset (256², `circle/flare/fire_01` at 512²) committed in `Resources/FX/`; raw pack stays in `Downloads/` | Explosion layers, muzzle flashes, trails, halos; loaded via `FxTextures`, rendered with `Custom/FxUnlit` |
+| Kenney Particle Pack (CC0) | 15-sprite used subset (trimmed in cleanup) committed in `Resources/FX/`; raw pack stays in `Downloads/` | Explosion layers, muzzle flashes, trails, halos; loaded via `FxTextures`, rendered with `Custom/FxUnlit` |
 | Kenney Space Kit (CC0) | In `Downloads/`, **not imported** | Future candidate: flat-shaded craft_*/meteor/turret models |
-| PolyAnarchy / SF_Fighter / Sparrow_Fighter / USS-Virginia | Local library, gitignored, untouched | Future boss/hero candidates; PolyAnarchy weapon-system meshes could dress the carrier |
+| PolyAnarchy / SF_Fighter / USS-Virginia | Removed in cleanup | Were unused future candidates; deleted to free local disk |
 
 Full sourcing log with specs per slot: `Assets/Models/ASSET_SHOPPING_LIST.md`.

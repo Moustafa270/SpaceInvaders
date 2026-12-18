@@ -4,7 +4,7 @@ using UnityEngine;
 /// <remarks>moved here verbatim during the readability split — no logic changes.</remarks>
 public partial class PlayerController
 {
-    /// <summary>Loads the prepared Jackpot hero ship; false if unavailable (missing local-only pack).</summary>
+    /// <summary>Loads the prepared Sparrow hero ship; false if unavailable (missing local-only pack).</summary>
     private bool TryBuildShipModel()
     {
         model = ShipModelBuilder.TryBuild("Ships/" + PlayerShipName, transform);

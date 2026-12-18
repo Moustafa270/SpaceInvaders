@@ -46,8 +46,7 @@ Ironhold carrier boss and a giant Jackpot-capital mothership.
 | `ProjectSettings/` | Unity project settings (enter-play-mode options matter — see debugging doc) |
 
 Gitignored local packs (present in `Assets/` on the dev machine, **not** in
-the repo): `R35/`, `JackpotAssets/`, `F3_Corvette/`, `PolyAnarchy/`,
-`SF_Fighter/`, `Sparrow_Fighter/`, `USS-Virginia/`. The Kenney Space Kit sits
+the repo): `JackpotAssets/`, `Sparrow_Fighter/`. The Kenney Space Kit sits
 in `Downloads/` and has not been imported.
 
 ## Documentation map

@@ -44,10 +44,4 @@ public static class FxTextures
         }
         return whiteFallback;
     }
-
-    public static Texture2D GetRandom(params string[] names)
-    {
-        if (names == null || names.Length == 0) return Get(null);
-        return Get(names[Random.Range(0, names.Length)]);
-    }
 }

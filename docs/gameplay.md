@@ -159,9 +159,9 @@ rebuild them cleanly):
 - **Pause/Restart** are read directly from `Keyboard.current` in
   `GameManager.Update` (Esc/P pause, R restart in any state).
 
-The `Assets/InputSystem_Actions.inputactions` asset from the project
-template is **not used by any code** — it's a leftover. Don't wire it up
-without removing the code-built map first.
+Input actions are built in code (`PlayerController.OnEnable`); the project
+template's `InputSystem_Actions.inputactions` asset was unused and has been
+removed. Don't re-add an action asset without removing the code-built map first.
 
 ## HUD
 
