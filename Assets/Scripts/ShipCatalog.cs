@@ -46,7 +46,25 @@ public static class ShipCatalog
 
     public static string RandomMothership() => Motherships[Random.Range(0, Motherships.Length)];
 
-    /// <summary>Measured post-roll bounds of the Mothership hulls (Meridian 5.00 x 1.77, Sovereign 5.00 x 1.98, slight pad).</summary>
+    /// <summary>
+    /// Single knob for mothership-class boss size, linked to both the visual
+    /// transform scale (EnemyWaveDirector applies it to the boss GameObject) and
+    /// every boss hitbox below, so the visible hull and hitbox always agree.
+    /// Change boss size by editing only this value.
+    /// </summary>
+    public const float BossScale = 2.7f;
+
+    // Measured VISUAL half-extents at scale 1 (post-roll for the capitals), i.e.
+    // rendered bounds including ShipModelBuilder's 0.75 shrink:
+    // Meridian 3.75 x 1.33, Sovereign 3.75 x 1.48, Ironhold 1.14 x 2.81.
+    private static readonly Vector2 MeridianBaseHalfExtents = new(1.875f, 0.665f);
+    private static readonly Vector2 SovereignBaseHalfExtents = new(1.875f, 0.74f);
+    private static readonly Vector2 CarrierBaseHalfExtents = new(0.57f, 1.405f);
+
+    /// <summary>Capital mothership hitbox: measured visual half-extents x <see cref="BossScale"/>.</summary>
     public static Vector2 MothershipHalfExtents(string id) =>
-        id == Sovereign ? new Vector2(2.5f, 1.0f) : new Vector2(2.5f, 0.9f);
+        (id == Sovereign ? SovereignBaseHalfExtents : MeridianBaseHalfExtents) * BossScale;
+
+    /// <summary>Carrier hitbox: measured visual half-extents x <see cref="BossScale"/>.</summary>
+    public static Vector2 CarrierHalfExtents => CarrierBaseHalfExtents * BossScale;
 }

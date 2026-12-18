@@ -5,6 +5,8 @@ using UnityEngine;
 /// <remarks>moved here verbatim during the readability split — no logic changes.</remarks>
 public partial class EnemyWaveDirector
 {
+    // Boss visual scale + hitboxes are linked via ShipCatalog.BossScale (single knob there).
+
     /// <summary>Loads carrier + mothership prefabs once at startup so spawns never hitch on disk loads.</summary>
     private void PreloadBossAssets()
     {
@@ -65,17 +67,19 @@ public partial class EnemyWaveDirector
         }
 
         float side = Random.value < 0.5f ? -1f : 1f;
-        // Spawn just outside the view but INSIDE the side-exit despawn threshold (HalfWidth + 2.8).
-        Vector3 pos = new(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
         string mothershipName = ShipCatalog.RandomMothership();
+        Vector2 halves = ShipCatalog.MothershipHalfExtents(mothershipName);
+        // Spawn just outside the view (hull fully off-screen) to avoid pop-in at 2x hull width.
+        Vector3 pos = new(side * (manager.HalfWidth + halves.x + 0.4f), 3.8f, 0f);
         Invader inv = SpawnInvader(pos, EnemyType.Capital, EnemyBehavior.Waypoint, 0.75f, shipName: mothershipName,
             archetype: EnemyArchetype.Mothership, health: Mathf.Min(60, 36 + wave * 2));
+        inv.transform.localScale = Vector3.one * ShipCatalog.BossScale;
         capitalMaxHealth = inv.MaxHealth;
         inv.HalfExtents = ShipCatalog.MothershipHalfExtents(mothershipName);
 
         // Nose-down prep + roll toward travel direction (verified in playtest screenshots).
         inv.RollModel(side < 0f ? 90f : -90f);
-        Vector3 exit = new(-side * (manager.HalfWidth + 3.5f), 3.8f, 0f);
+        Vector3 exit = new(-side * (manager.HalfWidth + halves.x + 0.8f), 3.8f, 0f);
         inv.SetWaypoints(new[] { exit });
 
         capitalRef = inv;
@@ -111,8 +115,9 @@ public partial class EnemyWaveDirector
         Vector3 pos = new(x, manager.TopY + 2.4f, 0f);
         Invader inv = SpawnInvader(pos, EnemyType.Carrier, EnemyBehavior.Holder, 1.05f, shipName: ShipCatalog.Ironhold,
             archetype: EnemyArchetype.MotherCarrier, health: Mathf.Min(24, 12 + (wave - 1) * 2));
-        // Measured Ironhold bounds 1.52 x 3.75 (slight pad).
-        inv.HalfExtents = new Vector2(0.78f, 1.88f);
+        inv.transform.localScale = Vector3.one * ShipCatalog.BossScale;
+        // Hitbox linked to visual scale via ShipCatalog.BossScale (measured visual bounds x scale).
+        inv.HalfExtents = ShipCatalog.CarrierHalfExtents;
         inv.HoldY = 2.3f;
         inv.HoldTime = 14f;
         inv.ShootInterval = 1.6f;

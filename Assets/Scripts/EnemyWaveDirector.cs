@@ -160,7 +160,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
             }
             Vector3 invPos = inv.transform.position;
             bool escaped = invPos.y < manager.BottomY - 1.3f ||
-                           (inv.Type == EnemyType.Capital && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f) ||
+                           (inv.Type == EnemyType.Capital && Mathf.Abs(invPos.x) > manager.HalfWidth + inv.HalfExtents.x + 0.5f) ||
                            (inv.IsFleeing && (invPos.y > manager.TopY + 1.3f ||
                                               Mathf.Abs(invPos.x) > manager.HalfWidth + 1.5f));
             if (escaped)
