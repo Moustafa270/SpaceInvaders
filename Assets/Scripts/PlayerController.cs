@@ -49,7 +49,6 @@ public partial class PlayerController : MonoBehaviour
     private float recoilOffset;
     private float recoilPitch;
     private int volleyCounter;
-    private const string PlayerShipName = "Sparrow";
     private Transform flame;
     private InputActionMap actionMap;
     private InputAction moveAction;
@@ -66,13 +65,13 @@ public partial class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        manager = FindAnyObjectByType<GameManager>();
         if (Application.isPlaying) BuildModel();
         IsAlive = true;
     }
 
     private void Start()
     {
-        manager = FindAnyObjectByType<GameManager>();
         if (lightning == null)
         {
             GameObject go = new("LightningEffect");
@@ -119,7 +118,6 @@ public partial class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         if (flame != null)
         {
             float flicker = 0.42f + Mathf.Sin(Time.time * 31f) * 0.08f;
@@ -222,7 +220,6 @@ public partial class PlayerController : MonoBehaviour
 
     public void Revive()
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
         IsAlive = true;
         gameObject.SetActive(true);
@@ -238,7 +235,6 @@ public partial class PlayerController : MonoBehaviour
     {
         StopLaserFx();
         StopAllCoroutines(); // cancel any respawn blink still in progress
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         transform.position = new Vector3(0f, manager != null ? manager.PlayerStartY : -3.85f, 0f);
         IsAlive = true;
         ShotLevel = 1;

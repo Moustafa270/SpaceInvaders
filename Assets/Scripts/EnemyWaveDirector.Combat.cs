@@ -40,7 +40,7 @@ public partial class EnemyWaveDirector
         float slowFactor = 1f, float slowDuration = 0f, Vector2 impactDir = default)
     {
         if (inv == null || !inv.IsAlive) return true;
-        bool wasCarrier = inv.TypeIndex == 3;
+        bool wasCarrier = inv.Type == EnemyType.Carrier;
         Vector3 center = inv.transform.position;
         bool died = inv.TakeDamage(hitPos, damage, slowFactor, slowDuration, impactDir);
         if (!died) return false;
@@ -87,9 +87,7 @@ public partial class EnemyWaveDirector
                 manager.AddScore(totalPoints);
                 manager.SpawnFloatingScore(inv.transform.position, totalPoints, inv.DisplayColor);
 
-                bool guaranteed = inv.TypeIndex == 3 || inv.TypeIndex == 4; // carrier + capital always drop
-                if (guaranteed || Random.value < PickupDropChance)
-                    manager.RollGiftDrop(inv.transform.position);
+                manager.TryDropPickup(inv.transform.position, EnemyCatalog.For(inv.Type).GuaranteedDrop);
             }
             else if (manager.Audio != null)
             {

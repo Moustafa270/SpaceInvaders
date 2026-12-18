@@ -8,10 +8,10 @@ public partial class EnemyWaveDirector
     /// <summary>Loads carrier + mothership prefabs once at startup so spawns never hitch on disk loads.</summary>
     private void PreloadBossAssets()
     {
-        carrierPrefab = Resources.Load<GameObject>("Ships/Ironhold");
-        mothershipPrefabs = new GameObject[MothershipShips.Length];
-        for (int i = 0; i < MothershipShips.Length; i++)
-            mothershipPrefabs[i] = Resources.Load<GameObject>("Ships/" + MothershipShips[i]);
+        carrierPrefab = ShipCatalog.Load(ShipCatalog.Ironhold);
+        mothershipPrefabs = new GameObject[ShipCatalog.Motherships.Length];
+        for (int i = 0; i < ShipCatalog.Motherships.Length; i++)
+            mothershipPrefabs[i] = ShipCatalog.Load(ShipCatalog.Motherships[i]);
     }
 
     /// <summary>Forces mesh upload + shader variant compilation during the wave intro, offscreen.</summary>
@@ -43,14 +43,11 @@ public partial class EnemyWaveDirector
         float side = Random.value < 0.5f ? -1f : 1f;
         // Spawn just outside the view but INSIDE the side-exit despawn threshold (HalfWidth + 2.8).
         Vector3 pos = new(side * (manager.HalfWidth + 2.4f), 3.8f, 0f);
-        string mothershipName = MothershipShips[Random.Range(0, MothershipShips.Length)];
-        Invader inv = SpawnInvader(pos, 4, EnemyBehavior.Waypoint, 0.75f, shipName: mothershipName,
+        string mothershipName = ShipCatalog.RandomMothership();
+        Invader inv = SpawnInvader(pos, EnemyType.Capital, EnemyBehavior.Waypoint, 0.75f, shipName: mothershipName,
             archetype: EnemyArchetype.Mothership, health: Mathf.Min(60, 36 + wave * 2));
         capitalMaxHealth = inv.MaxHealth;
-        // Measured post-roll bounds: Meridian 5.00 x 1.77, Sovereign 5.00 x 1.98 (slight pad).
-        inv.HalfExtents = mothershipName == "Sovereign"
-            ? new Vector2(2.5f, 1.0f)
-            : new Vector2(2.5f, 0.9f);
+        inv.HalfExtents = ShipCatalog.MothershipHalfExtents(mothershipName);
 
         // Nose-down prep + roll toward travel direction (verified in playtest screenshots).
         inv.RollModel(side < 0f ? 90f : -90f);
@@ -87,7 +84,7 @@ public partial class EnemyWaveDirector
 
         float x = Random.Range(-2f, 2f);
         Vector3 pos = new(x, manager.TopY + 2.4f, 0f);
-        Invader inv = SpawnInvader(pos, 3, EnemyBehavior.Holder, 1.05f, shipName: "Ironhold",
+        Invader inv = SpawnInvader(pos, EnemyType.Carrier, EnemyBehavior.Holder, 1.05f, shipName: ShipCatalog.Ironhold,
             archetype: EnemyArchetype.MotherCarrier, health: Mathf.Min(24, 12 + (wave - 1) * 2));
         // Measured Ironhold bounds 1.52 x 3.75 (slight pad).
         inv.HalfExtents = new Vector2(0.78f, 1.88f);
@@ -108,7 +105,7 @@ public partial class EnemyWaveDirector
         for (int side = -1; side <= 1; side += 2)
         {
             Vector3 pos = new(c.x + side * 0.5f, c.y - 1.6f, 0f);
-            Invader mini = SpawnInvader(pos, 2, EnemyBehavior.Diver, 1.3f, shipName: "Dustwing",
+            Invader mini = SpawnInvader(pos, EnemyType.Octopus, EnemyBehavior.Diver, 1.3f, shipName: ShipCatalog.Dustwing,
                 archetype: EnemyArchetype.Diver);
             Vector3 target = manager.Player != null
                 ? manager.Player.transform.position

@@ -15,25 +15,19 @@ public partial class GameManager
         if (Audio != null) Audio.PlayEnemyShoot();
     }
 
-    private const float WeaponDropShare = 0.75f;
+    /// <summary>Kill-drop roll: bosses always drop, everyone else at <see cref="LootTable.PickupDropChance"/>.</summary>
+    public void TryDropPickup(Vector3 position, bool guaranteed = false)
+    {
+        if (LootTable.RollDrop(guaranteed)) RollGiftDrop(position);
+    }
 
     /// <summary>Gift roll shared by enemy drops and the bonus saucer: 75% weapon, else Life.</summary>
     public void RollGiftDrop(Vector3 position)
     {
-        if (Random.value < WeaponDropShare)
-        {
-            WeaponType[] weaponPool =
-            {
-                WeaponType.MachineGun, WeaponType.LightningGun, WeaponType.NeutronLance,
-                WeaponType.Missiles, WeaponType.Laser
-            };
-            WeaponType dropWeapon = weaponPool[Random.Range(0, weaponPool.Length)];
-            SpawnPickup(position, PickupType.Weapon, dropWeapon);
-        }
+        if (Random.value < LootTable.WeaponDropShare)
+            SpawnPickup(position, PickupType.Weapon, LootTable.RollWeapon());
         else
-        {
             SpawnPickup(position, PickupType.Life);
-        }
     }
 
     public Projectile GetProjectile(ProjectileKind kind)

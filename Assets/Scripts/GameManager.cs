@@ -65,38 +65,22 @@ public partial class GameManager : MonoBehaviour
         EnsureRefs();
     }
 
+    /// <summary>Resolves the scene's single instances once; the scene is the composition root.</summary>
     private void EnsureRefs()
     {
-        Player = FindAnyObjectByType<PlayerController>();
-        if (Player == null && Application.isPlaying)
-        {
-            GameObject go = new("Player");
-            Player = go.AddComponent<PlayerController>();
-        }
-        Director = FindAnyObjectByType<EnemyWaveDirector>();
-        if (Director == null && Application.isPlaying)
-        {
-            GameObject go = new("EnemyWaveDirector");
-            Director = go.AddComponent<EnemyWaveDirector>();
-        }
-        Ufo = FindAnyObjectByType<MysteryUfo>();
-        if (Ufo == null && Application.isPlaying)
-        {
-            GameObject go = new("MysteryUfo");
-            Ufo = go.AddComponent<MysteryUfo>();
-        }
-        Audio = FindAnyObjectByType<AudioManager>();
-        if (Audio == null && Application.isPlaying)
-        {
-            GameObject go = new("AudioManager");
-            Audio = go.AddComponent<AudioManager>();
-        }
-        Hud = FindAnyObjectByType<HUD>();
-        if (Hud == null && Application.isPlaying)
-        {
-            GameObject go = new("HUDCanvas");
-            Hud = go.AddComponent<HUD>();
-        }
+        Player = Require(FindAnyObjectByType<PlayerController>());
+        Director = Require(FindAnyObjectByType<EnemyWaveDirector>());
+        Ufo = Require(FindAnyObjectByType<MysteryUfo>());
+        Audio = Require(FindAnyObjectByType<AudioManager>());
+        Hud = Require(FindAnyObjectByType<HUD>());
+    }
+
+    /// <summary>Fails loudly instead of silently creating missing objects at runtime.</summary>
+    private static T Require<T>(T reference) where T : Object
+    {
+        if (reference == null)
+            Debug.LogError($"[SpaceInvaders] SampleScene is missing its {typeof(T).Name}. Gameplay needs exactly one instance in the scene.");
+        return reference;
     }
 
     private void Start()

@@ -46,7 +46,6 @@ public class MysteryUfo : MonoBehaviour
 
     public void Spawn(float halfWidth, int points)
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         Points = points;
         bool fromLeft = Random.value < 0.5f;
         direction = fromLeft ? 1f : -1f;

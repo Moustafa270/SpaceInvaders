@@ -96,8 +96,11 @@ bomb-launch requests, collision checks).
 | `FxTextures.cs` | ~45 | Kenney sprite cache (`Resources/FX`) with white-texture fallback | `Preload`, `Get`, `GetRandom` |
 | `BeamEffect.cs` | ~70 | Sustained laser beam (halo + core LineRenderers, jittered) | `SetBeam`, `Hide` |
 | `FloatingText.cs` | ~70 | Pooled canvas `+points` score popups (world→screen projected) | `Play` |
-| `WeaponDefinition.cs` | ~99 | Weapon display names/colours + per-level tuning stats single source of truth (`WeaponInfo.StatsFor`: damage/pierce/cooldown/splash/slow/DPS) | `NameFor`, `ColorFor`, `StatsFor` |
-| `Pool.cs` | ~58 | Generic list-backed `ObjectPool<T>` used by all GameManager pools (first-available-wins, create-on-overflow) | `GetOrCreate`, `FindAvailable`, `CountWhere` |
+| `WeaponInfo.cs` | ~99 | Weapon display names/colours + per-level tuning stats single source of truth (`WeaponInfo.StatsFor`: damage/pierce/cooldown/splash/slow/DPS) | `NameFor`, `ColorFor`, `StatsFor` |
+| `EnemyCatalog.cs` | ~70 | Per-species data (tint, points, model scale, bomb hatch offset, guaranteed drop) behind the `EnemyType` enum; replaces scattered `TypeIndex` int checks | `For(EnemyType)` |
+| `ShipCatalog.cs` | ~60 | Ship prefab ids, one cached `Resources` loader and Mothership hull bounds; replaces `"Ships/" + name` strings everywhere | `Load`, `RandomMothership`, `MothershipHalfExtents` |
+| `LootTable.cs` | ~30 | Drop chances and gift contents shared by enemy kills and the bonus saucer | `RollDrop`, `RollWeapon` |
+| `ObjectPool.cs` | ~58 | Generic list-backed `ObjectPool<T>` used by all GameManager pools (first-available-wins, create-on-overflow) | `GetOrCreate`, `FindAvailable`, `CountWhere` |
 | `GameMath.cs` | ~24 | Shared XY-plane helpers: AABB overlap test + degree rotation | `Overlaps`, `RotateDeg` |
 | `ShipModelBuilder.cs` | ~46 | Shared prefab-ship loader (validate mesh, parent as `Model`, optional session cache) for player + invaders | `TryBuild` |
 
@@ -109,15 +112,16 @@ Components guard their build work with `Application.isPlaying`:
   bare roots — this is intentional (it keeps the saved scene clean and
   avoids baking runtime materials into assets). **To see anything, press Play.**
 - `Start` order is handled defensively: components find each other via
-  `FindAnyObjectByType` in `Start`/`Awake` rather than relying on execution
-  order, and `GameManager.EnsureRefs` can even create missing singletons at
-  runtime as a safety net.
+  `FindAnyObjectByType` once in `Start`/`Awake` rather than relying on
+  execution order. `GameManager.EnsureRefs` treats the scene as the
+  composition root and logs an error instead of silently creating missing
+  singletons at runtime.
 - `PlayerController.OnEnable` creates its `InputActionMap` in code and
   disposes it in `OnDisable` — so deactivation (death) followed by
   reactivation (revive/restart) always rebuilds a fresh, working input map.
 - Pools (bullets ×32 preloaded, bombs ×10, explosions ×24, muzzle puffs ×8,
   trail puffs ×32, floating texts ×12, pickups on demand)
-  are `ObjectPool<T>` instances (`Pool.cs`): first-available scan for an
+  are `ObjectPool<T>` instances (`ObjectPool.cs`): first-available scan for an
   inactive instance; creation on demand is the overflow path. Projectiles
   and pickups **deactivate**, never destroy,
   when recycled; invaders are the exception (created/destroyed per spawn —

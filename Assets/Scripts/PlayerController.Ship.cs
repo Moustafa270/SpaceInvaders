@@ -7,7 +7,7 @@ public partial class PlayerController
     /// <summary>Loads the prepared Sparrow hero ship; false if unavailable (missing local-only pack).</summary>
     private bool TryBuildShipModel()
     {
-        model = ShipModelBuilder.TryBuild("Ships/" + PlayerShipName, transform);
+        model = ShipModelBuilder.TryBuild(ShipCatalog.Load(ShipCatalog.Sparrow), transform);
         return model != null;
     }
 

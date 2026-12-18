@@ -19,6 +19,7 @@ public class ExplosionEffect : MonoBehaviour
     private ParticleSystem sparkPs;
     private ParticleSystem smokePs;
     private ParticleSystem ringPs;
+    private ParticleSystem[] layers;
 
     private const float TotalLife = 0.9f;
     private const float CubeLife = 0.55f;
@@ -44,6 +45,7 @@ public class ExplosionEffect : MonoBehaviour
         sparkPs = MakeLayer("Sparks", "spark_01", additive: true, intensity: 2.2f, grow: false);
         smokePs = MakeLayer("Smoke", "smoke_01", additive: false, intensity: 1f, grow: true);
         ringPs = MakeLayer("Ring", "circle_01", additive: true, intensity: 2f, grow: false);
+        layers = new[] { flashPs, sparkPs, smokePs, ringPs };
         ConfigureSizeCurve(ringPs, 0.35f, 2.4f);
         ConfigureSizeCurve(smokePs, 0.5f, 1.7f);
         ConfigureSizeCurve(flashPs, 1.25f, 0.25f);
@@ -100,12 +102,12 @@ public class ExplosionEffect : MonoBehaviour
 
         BeginLayers();
         Vector3 front = new(position.x, position.y, -0.6f);
-        EmitLayer(flashPs, front, color, 1, Vector2.zero, 0f, 1.15f * scale, 0.1f, Random.Range(0f, 6.28f));
+        EmitLayer(flashPs, front, color, Vector2.zero, 1.15f * scale, 0.1f, Random.Range(0f, 6.28f));
         int sparkCount = Mathf.RoundToInt(8f * scale);
         for (int i = 0; i < sparkCount; i++)
         {
             Vector2 dir = Random.insideUnitCircle.normalized;
-            EmitLayer(sparkPs, front, color, 1, dir * Random.Range(2f, 5f) * scale, 0f,
+            EmitLayer(sparkPs, front, color, dir * Random.Range(2f, 5f) * scale,
                 Random.Range(0.25f, 0.5f) * scale, Random.Range(0.15f, 0.3f), Random.Range(0f, 6.28f));
         }
         Color smokeColor = Color.Lerp(color, new Color(0.45f, 0.45f, 0.48f), 0.65f);
@@ -113,10 +115,10 @@ public class ExplosionEffect : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             Vector2 drift = new(Random.Range(-0.4f, 0.4f), Random.Range(0.3f, 0.9f));
-            EmitLayer(smokePs, front, smokeColor, 1, drift, 0f,
+            EmitLayer(smokePs, front, smokeColor, drift,
                 Random.Range(0.8f, 1.3f) * scale, Random.Range(0.7f, 0.9f), Random.Range(0f, 6.28f));
         }
-        EmitLayer(ringPs, front, color, 1, Vector2.zero, 0f, 1.1f * scale, 0.25f, Random.Range(0f, 6.28f));
+        EmitLayer(ringPs, front, color, Vector2.zero, 1.1f * scale, 0.25f, Random.Range(0f, 6.28f));
 
         life = TotalLife;
         cubeLife = CubeLife;
@@ -134,7 +136,7 @@ public class ExplosionEffect : MonoBehaviour
         transform.rotation = Quaternion.identity;
         BeginLayers();
         Vector3 front = new(position.x, position.y, -0.6f);
-        EmitLayer(flashPs, front, color, 1, Vector2.zero, 0f, 0.5f * scale, 0.06f, Random.Range(0f, 6.28f));
+        EmitLayer(flashPs, front, color, Vector2.zero, 0.5f * scale, 0.06f, Random.Range(0f, 6.28f));
         for (int i = 0; i < 3; i++)
         {
             Vector2 sparkDir;
@@ -147,7 +149,7 @@ public class ExplosionEffect : MonoBehaviour
             {
                 sparkDir = Random.insideUnitCircle.normalized;
             }
-            EmitLayer(sparkPs, front, color, 1, sparkDir * Random.Range(1.5f, 3.5f), 0f,
+            EmitLayer(sparkPs, front, color, sparkDir * Random.Range(1.5f, 3.5f),
                 Random.Range(0.2f, 0.4f) * scale, Random.Range(0.1f, 0.2f), Random.Range(0f, 6.28f));
         }
         life = 0.3f;
@@ -156,8 +158,8 @@ public class ExplosionEffect : MonoBehaviour
         gameObject.SetActive(true);
     }
 
-    private static void EmitLayer(ParticleSystem ps, Vector3 pos, Color color, int count,
-        Vector2 velocity, float unused, float size, float lifetime, float rotation)
+    private static void EmitLayer(ParticleSystem ps, Vector3 pos, Color color,
+        Vector2 velocity, float size, float lifetime, float rotation)
     {
         if (ps == null) return;
         if (!ps.isPlaying) ps.Play();
@@ -199,17 +201,19 @@ public class ExplosionEffect : MonoBehaviour
 
     private void BeginLayers()
     {
-        if (flashPs != null) { flashPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); flashPs.Play(); }
-        if (sparkPs != null) { sparkPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); sparkPs.Play(); }
-        if (smokePs != null) { smokePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); smokePs.Play(); }
-        if (ringPs != null) { ringPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); ringPs.Play(); }
+        if (layers == null) return;
+        foreach (ParticleSystem ps in layers)
+        {
+            if (ps == null) continue;
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ps.Play();
+        }
     }
 
     private void StopLayers()
     {
-        if (flashPs != null) flashPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (sparkPs != null) sparkPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (smokePs != null) smokePs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (ringPs != null) ringPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (layers == null) return;
+        foreach (ParticleSystem ps in layers)
+            if (ps != null) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 }

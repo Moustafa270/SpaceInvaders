@@ -16,15 +16,6 @@ public partial class EnemyWaveDirector : MonoBehaviour
     public int AliveCount => AllInvaders.Count;
     public bool IsWaveFinished => waveRunning && queue.Count == 0 && AllInvaders.Count == 0;
 
-    private static readonly Color[] TypeColors =
-    {
-        new(0.72f, 0.22f, 0.95f),  // squid (elite) — purple
-        new(0.15f, 0.65f, 0.95f),  // crab — cyan blue
-        new(0.15f, 0.85f, 0.35f),  // octopus — green
-        new(1f, 0.55f, 0.2f),      // carrier (fallback model tint) — orange
-        new(1f, 0.35f, 0.3f),      // capital ship (fallback model tint) — red
-    };
-
     private GameManager manager;
     private readonly Queue<FormationKind> queue = new();
     private FormationKind lastKind;
@@ -43,13 +34,6 @@ public partial class EnemyWaveDirector : MonoBehaviour
     private GameObject carrierPrefab;
     private GameObject[] mothershipPrefabs;
     private bool bossWarmed;
-    /// <summary>Jackpot capital hulls used for the Mothership crosser (random pick per appearance).</summary>
-    private static readonly string[] MothershipShips = { "Meridian", "Sovereign" };
-
-    /// <summary>Per-kill pickup drop chance (carrier always drops).</summary>
-    private const float PickupDropChance = 0.20f;
-    /// <summary>Share of drops that are weapon pickups (rest are Life).</summary>
-    private const float WeaponDropShare = 0.75f;
 
     private void Awake()
     {
@@ -146,7 +130,6 @@ public partial class EnemyWaveDirector : MonoBehaviour
 
     private void Update()
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         if (manager == null || !Active || manager.State != GameManager.StateType.Playing) return;
 
         if (waveRunning && queue.Count > 0)
@@ -170,7 +153,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
             }
             Vector3 invPos = inv.transform.position;
             bool escaped = invPos.y < manager.BottomY - 1.3f ||
-                           (inv.TypeIndex == 4 && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f) ||
+                           (inv.Type == EnemyType.Capital && Mathf.Abs(invPos.x) > manager.HalfWidth + 2.8f) ||
                            (inv.IsFleeing && (invPos.y > manager.TopY + 1.3f ||
                                               Mathf.Abs(invPos.x) > manager.HalfWidth + 1.5f));
             if (escaped)
@@ -249,23 +232,20 @@ public partial class EnemyWaveDirector : MonoBehaviour
         }
     }
 
-    private static int PointsForType(int type) => type == 0 ? 30 : (type == 1 ? 20 : (type == 4 ? 500 : (type == 3 ? 300 : 10)));
-
-    private Invader SpawnInvader(Vector3 worldPos, int type, EnemyBehavior behavior, float moveSpeed, string shipName = null,
+    private Invader SpawnInvader(Vector3 worldPos, EnemyType type, EnemyBehavior behavior, float moveSpeed, string shipName = null,
         EnemyArchetype archetype = EnemyArchetype.Standard, int health = 1)
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
-        GameObject go = new("Enemy_t" + type + "_" + behavior);
+        GameObject go = new("Enemy_" + type + "_" + behavior);
         go.transform.SetParent(transform, false);
         go.transform.position = worldPos;
         Invader inv = go.AddComponent<Invader>();
         inv.ShipPrefabName = shipName;
         inv.Archetype = archetype;
-        inv.Initialize(0, 0, type, PointsForType(type), TypeColors[type]);
+        inv.Initialize(type);
         if (health != 1) inv.SetHealth(health);
         inv.ManagerRef = manager;
         inv.Behavior = behavior;
-        float descentFactor = (behavior == EnemyBehavior.Diver || type == 4) ? 1f : DescentSpeedFactor;
+        float descentFactor = (behavior == EnemyBehavior.Diver || type == EnemyType.Capital) ? 1f : DescentSpeedFactor;
         inv.MoveSpeed = moveSpeed * SpeedScale * descentFactor;
         inv.BaseX = worldPos.x;
         AllInvaders.Add(inv);

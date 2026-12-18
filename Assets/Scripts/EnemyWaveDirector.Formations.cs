@@ -22,10 +22,10 @@ public partial class EnemyWaveDirector
         float y = manager.TopY + 0.9f;
         for (int i = 0; i < count; i++)
         {
-            int type = (i == count / 2) ? 0 : 1;
+            EnemyType type = (i == count / 2) ? EnemyType.Squid : EnemyType.Crab;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
-            bool isCenter = type == 0;
-            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: type == 0 ? "Kestrel" : "Azurite",
+            bool isCenter = type == EnemyType.Squid;
+            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: isCenter ? ShipCatalog.Kestrel : ShipCatalog.Azurite,
                 archetype: isCenter ? EnemyArchetype.ArmoredElite : EnemyArchetype.Standard,
                 health: isCenter ? (wave == 1 ? 2 : 3) : 1);
         }
@@ -37,7 +37,7 @@ public partial class EnemyWaveDirector
         centerX = Mathf.Clamp(centerX, -(manager.HalfWidth - 3.5f), manager.HalfWidth - 3.5f);
         float leaderY = manager.TopY + 0.8f;
 
-        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), 0, EnemyBehavior.Sine, 1.25f, shipName: "Kestrel",
+        Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), EnemyType.Squid, EnemyBehavior.Sine, 1.25f, shipName: ShipCatalog.Kestrel,
             archetype: EnemyArchetype.ArmoredElite, health: 3);
         leader.SineAmplitude = 0.35f;
         leader.SineFrequency = 0.8f;
@@ -48,7 +48,7 @@ public partial class EnemyWaveDirector
             for (int i = 1; i <= 2; i++)
             {
                 Vector3 pos = new(centerX + side * i * 1.05f, leaderY + i * 0.75f, 0f);
-                Invader wing = SpawnInvader(pos, 1, EnemyBehavior.Sine, 1.25f, shipName: "Azurite");
+                Invader wing = SpawnInvader(pos, EnemyType.Crab, EnemyBehavior.Sine, 1.25f, shipName: ShipCatalog.Azurite);
                 wing.SineAmplitude = 0.35f;
                 wing.SineFrequency = 0.8f;
                 wing.SinePhase = 0f;
@@ -66,10 +66,10 @@ public partial class EnemyWaveDirector
         float y = manager.TopY + 0.9f;
         for (int i = 0; i < count; i++)
         {
-            int type = (i == count / 2 || i == count / 2 - 1) ? 1 : 2;
+            EnemyType type = (i == count / 2 || i == count / 2 - 1) ? EnemyType.Crab : EnemyType.Octopus;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
             bool shielded = wave >= 4 && Random.value < 0.25f;
-            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: "Starling",
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: ShipCatalog.Starling,
                 archetype: shielded ? EnemyArchetype.Shielded : EnemyArchetype.Standard);
             inv.SineAmplitude = amp;
             inv.SineFrequency = 1.6f;
@@ -84,10 +84,10 @@ public partial class EnemyWaveDirector
         for (int i = 0; i < count; i++)
         {
             float y = manager.TopY + 0.9f + i * 1.15f;
-            int type = i == 0 ? 1 : (i == count - 1 ? 0 : 2);
+            EnemyType type = i == 0 ? EnemyType.Crab : (i == count - 1 ? EnemyType.Squid : EnemyType.Octopus);
             bool isTailCoward = wave >= 3 && count > 1 && i == count - 1;
-            if (isTailCoward) type = 2;
-            string ship = isTailCoward ? "Dustwing" : (type == 0 ? "Hornet" : "Lancer");
+            if (isTailCoward) type = EnemyType.Octopus;
+            string ship = isTailCoward ? ShipCatalog.Dustwing : (type == EnemyType.Squid ? ShipCatalog.Hornet : ShipCatalog.Lancer);
             Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f, shipName: ship,
                 archetype: isTailCoward ? EnemyArchetype.Coward : EnemyArchetype.Standard,
                 health: isTailCoward ? 2 : 1);
@@ -105,7 +105,7 @@ public partial class EnemyWaveDirector
         {
             float spawnX = anchorX - side * i * 1.05f;
             float spawnY = y0 + i * 0.25f;
-            Invader inv = SpawnInvader(new Vector3(spawnX, spawnY, 0f), 1, EnemyBehavior.Waypoint, 1.7f, shipName: "Nightjar");
+            Invader inv = SpawnInvader(new Vector3(spawnX, spawnY, 0f), EnemyType.Crab, EnemyBehavior.Waypoint, 1.7f, shipName: ShipCatalog.Nightjar);
             Vector3 mid = new(spawnX * 0.45f, 2.0f, 0f);
             Vector3 exit = new(mid.x, manager.BottomY - 2.5f, 0f);
             inv.SetWaypoints(new[] { mid, exit });
@@ -117,7 +117,7 @@ public partial class EnemyWaveDirector
         const float spacing = 1.3f;
         float centerX = RandomCenterX((3 - 1) * spacing, 1.0f);
         float[] holdYs = { 1.7f, 2.1f, 1.4f };
-        int[] types = { 1, 0, 1 };
+        EnemyType[] types = { EnemyType.Crab, EnemyType.Squid, EnemyType.Crab };
         for (int i = 0; i < 3; i++)
         {
             float x = centerX + (i - 1) * spacing;
@@ -130,7 +130,7 @@ public partial class EnemyWaveDirector
                 else arch = EnemyArchetype.Shielded;
             }
             Invader inv = SpawnInvader(new Vector3(x, manager.TopY + 1.0f, 0f), types[i], EnemyBehavior.Holder, 1.45f,
-                shipName: types[i] == 0 ? "Bulwark" : "Sentry", archetype: arch, health: hp);
+                shipName: types[i] == EnemyType.Squid ? ShipCatalog.Bulwark : ShipCatalog.Sentry, archetype: arch, health: hp);
             inv.HoldY = holdYs[i];
             inv.HoldTime = Random.Range(7f, 10f);
             inv.ShootInterval = Random.Range(1.5f, 2.2f);

@@ -31,10 +31,10 @@ public partial class Invader
             model.localRotation = Quaternion.Euler(0f, 0f, zDeg) * modelBaseRotation;
     }
 
-    /// <summary>Loads a prepared ship prefab by Resources path; false if unavailable (missing local-only pack assets).</summary>
-    private bool TryBuildShipModel(string resourcesPath)
+    /// <summary>Loads a prepared ship prefab by catalog id; false if unavailable (missing local-only pack assets).</summary>
+    private bool TryBuildShipModel(string shipId)
     {
-        model = ShipModelBuilder.TryBuild(resourcesPath, transform, PrefabCache);
+        model = ShipModelBuilder.TryBuild(ShipCatalog.Load(shipId), transform);
         return model != null;
     }
 
@@ -56,7 +56,7 @@ public partial class Invader
 
         MaterialFactory.Part(PrimitiveType.Cube, "Body", model, new Vector3(0f, -0.02f, 0f),
             new Vector3(0.92f, 0.52f, 0.48f), body);
-        if (TypeIndex == 0)
+        if (Type == EnemyType.Squid)
         {
             MaterialFactory.Part(PrimitiveType.Sphere, "Head", model, new Vector3(0f, 0.34f, 0f),
                 new Vector3(0.58f, 0.48f, 0.46f), body);
@@ -65,7 +65,7 @@ public partial class Invader
             MaterialFactory.Part(PrimitiveType.Cylinder, "AntennaR", model, new Vector3(0.18f, 0.62f, 0f),
                 new Vector3(0.07f, 0.36f, 0.07f), dark, new Vector3(0f, 0f, -24f));
         }
-        else if (TypeIndex == 1)
+        else if (Type == EnemyType.Crab)
         {
             MaterialFactory.Part(PrimitiveType.Cube, "Head", model, new Vector3(0f, 0.32f, 0f),
                 new Vector3(0.78f, 0.30f, 0.42f), body);
@@ -105,6 +105,6 @@ public partial class Invader
                 new Vector3(0f, 0f, -16f));
         }
         frameB.SetActive(false);
-        model.localScale = Vector3.one * (TypeIndex == 4 ? 2.4f : (TypeIndex == 3 ? 1.28f : 0.69f));
+        model.localScale = Vector3.one * EnemyCatalog.For(Type).ModelScale;
     }
 }

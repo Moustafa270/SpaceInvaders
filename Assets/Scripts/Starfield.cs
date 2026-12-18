@@ -151,7 +151,6 @@ public class Starfield : MonoBehaviour
 
     private void Update()
     {
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         float factor = manager != null ? manager.ScrollSpeedFactor : 1f;
         float dt = Time.deltaTime;
         if (dt <= 0f) return;

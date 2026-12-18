@@ -104,7 +104,6 @@ public class Pickup : MonoBehaviour
     private void Update()
     {
         if (!gameObject.activeSelf) return;
-        if (manager == null) manager = FindAnyObjectByType<GameManager>();
         if (manager == null) return;
         if (manager.State != GameManager.StateType.Playing) return;
 

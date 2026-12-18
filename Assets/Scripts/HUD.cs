@@ -98,12 +98,11 @@ public class HUD : MonoBehaviour
         RectTransform rt = go.AddComponent<RectTransform>();
         rt.anchorMin = anchor;
         rt.anchorMax = anchor;
-        rt.pivot = anchor == new Vector2(0f, 1f) ? new Vector2(0f, 1f)
-            : anchor == new Vector2(1f, 1f) ? new Vector2(1f, 1f)
-            : anchor == new Vector2(0f, 0f) ? new Vector2(0f, 0f)
-            : anchor == new Vector2(0.5f, 0f) ? new Vector2(0.5f, 0f)
-            : anchor == new Vector2(1f, 0f) ? new Vector2(1f, 0f)
-            : new Vector2(0.5f, 0.5f);
+        // Corner/edge anchors pivot on themselves; free-floating anchors
+        // (message banners) stay vertically centred on their anchor.
+        Vector2 pivot = anchor;
+        if (pivot.y != 0f && pivot.y != 1f) pivot.y = 0.5f;
+        rt.pivot = pivot;
         rt.anchoredPosition = offset;
         rt.sizeDelta = rectSize;
 

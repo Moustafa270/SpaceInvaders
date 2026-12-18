@@ -128,7 +128,7 @@ plasma eggs: they inherit ~85% of the firing ship's velocity, start at 62%
 of the wave terminal speed, and accelerate under gravity + quadratic drag
 toward that terminal speed (5.2–7.5 u/s by wave), tumbling with a smoke
 trail. Firing also kicks the player model (recoil). Weapon names/colours
-live in one table (`WeaponInfo` in `WeaponDefinition.cs`).
+live in one table (`WeaponInfo` in `WeaponInfo.cs`).
 
 ## Pickups
 

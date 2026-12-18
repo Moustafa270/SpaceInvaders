@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public enum EnemyBehavior
@@ -34,9 +33,7 @@ public enum EnemyArchetype
 public partial class Invader : MonoBehaviour
 {
     public int Points;
-    public int Column;
-    public int Row;
-    public int TypeIndex;
+    public EnemyType Type;
     public bool IsAlive = true;
     public Color DisplayColor = Color.green;
     public Vector2 HalfExtents = new(0.52f, 0.38f);
@@ -51,10 +48,6 @@ public partial class Invader : MonoBehaviour
     /// <summary>Prepared ship prefab name under Resources/Ships (empty = primitive model).</summary>
     public string ShipPrefabName;
     public bool IsHolding => holding;
-
-    // Session cache so ship prefabs are Resources.Load-ed once, not per spawn
-    // (per-spawn loads caused visible hitches in the editor).
-    private static readonly Dictionary<string, GameObject> PrefabCache = new();
 
     public GameManager ManagerRef;
     public EnemyBehavior Behavior = EnemyBehavior.Descend;
@@ -108,13 +101,12 @@ public partial class Invader : MonoBehaviour
     private float animTimer;
     private bool secondFrame;
 
-    public void Initialize(int column, int row, int typeIndex, int points, Color color)
+    public void Initialize(EnemyType type)
     {
-        Column = column;
-        Row = row;
-        TypeIndex = typeIndex;
-        Points = points;
-        DisplayColor = color;
+        Type = type;
+        EnemyTypeDef def = EnemyCatalog.For(type);
+        Points = def.Points;
+        DisplayColor = def.Color;
         IsAlive = true;
         Behavior = EnemyBehavior.Descend;
         MoveSpeed = 1.2f;
@@ -137,9 +129,9 @@ public partial class Invader : MonoBehaviour
         lowHpSmokeTimer = 0.2f;
         bool builtFromPrefab = false;
         if (!string.IsNullOrEmpty(ShipPrefabName))
-            builtFromPrefab = TryBuildShipModel("Ships/" + ShipPrefabName);
+            builtFromPrefab = TryBuildShipModel(ShipPrefabName);
         if (!builtFromPrefab)
-            BuildModel(color);
+            BuildModel(DisplayColor);
         if (model != null)
         {
             modelBaseScale = model.localScale;
@@ -258,7 +250,6 @@ public partial class Invader : MonoBehaviour
     private void Update()
     {
         if (!IsAlive) return;
-        if (ManagerRef == null) ManagerRef = FindAnyObjectByType<GameManager>();
         if (ManagerRef == null) return;
         if (ManagerRef.State != GameManager.StateType.Playing) return;
 
@@ -383,7 +374,7 @@ public partial class Invader : MonoBehaviour
                     if (shootTimer <= 0f)
                     {
                         shootTimer = ShootInterval * Random.Range(0.8f, 1.3f);
-                        float dropOffset = TypeIndex == 3 ? 1.1f : 0.55f;
+                        float dropOffset = EnemyCatalog.For(Type).BombDropOffset;
                         ManagerRef.LaunchBombAt(new Vector3(pos.x, pos.y - dropOffset, pos.z), CurrentVelocity);
                     }
                     if (holdTimer <= 0f)
