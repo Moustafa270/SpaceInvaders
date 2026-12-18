@@ -12,6 +12,10 @@ public static class LootTable
     public const float PickupDropChance = 0.20f;
     /// <summary>Share of gifts that are weapon pickups (the rest are lives).</summary>
     public const float WeaponDropShare = 0.75f;
+    /// <summary>Share of weapon rolls that grant the player's current weapon (while it
+    /// can still level up), so levelling up is reachable instead of a 1-in-5 lottery;
+    /// the remainder rolls the other pool weapons so switching stays possible.</summary>
+    public const float CurrentWeaponShare = 0.75f;
 
     private static readonly WeaponType[] WeaponPool =
     {
@@ -21,5 +25,28 @@ public static class LootTable
 
     public static bool RollDrop(bool guaranteed) => guaranteed || Random.value < PickupDropChance;
 
-    public static WeaponType RollWeapon() => WeaponPool[Random.Range(0, WeaponPool.Length)];
+    /// <summary>
+    /// Weapon roll biased toward the player's current weapon: when it can still
+    /// level up and is in the pool, it drops with <see cref="CurrentWeaponShare"/>
+    /// probability; otherwise (Blaster start, or already at the level cap) the
+    /// roll is uniform over the pool.
+    /// </summary>
+    public static WeaponType RollWeapon(WeaponType currentWeapon, bool canLevelUp)
+    {
+        int currentIndex = -1;
+        for (int i = 0; i < WeaponPool.Length; i++)
+        {
+            if (WeaponPool[i] == currentWeapon) { currentIndex = i; break; }
+        }
+
+        if (canLevelUp && currentIndex >= 0)
+        {
+            if (Random.value < CurrentWeaponShare) return currentWeapon;
+            int idx = Random.Range(0, WeaponPool.Length - 1); // uniform among the others
+            if (idx >= currentIndex) idx++;
+            return WeaponPool[idx];
+        }
+
+        return WeaponPool[Random.Range(0, WeaponPool.Length)];
+    }
 }

@@ -21,11 +21,17 @@ public partial class GameManager
         if (LootTable.RollDrop(guaranteed)) RollGiftDrop(position);
     }
 
-    /// <summary>Gift roll shared by enemy drops and the bonus saucer: 75% weapon, else Life.</summary>
+    /// <summary>Gift roll shared by enemy drops and the bonus saucer: 75% weapon, else Life.
+    /// Weapon rolls favour the player's current weapon while it can still level up
+    /// (see <see cref="LootTable.RollWeapon(WeaponType, bool)"/>).</summary>
     public void RollGiftDrop(Vector3 position)
     {
         if (Random.value < LootTable.WeaponDropShare)
-            SpawnPickup(position, PickupType.Weapon, LootTable.RollWeapon());
+        {
+            WeaponType current = Player != null ? Player.CurrentWeapon : WeaponType.Blaster;
+            bool canLevelUp = Player != null && Player.ShotLevel < PlayerController.MaxShotLevel;
+            SpawnPickup(position, PickupType.Weapon, LootTable.RollWeapon(current, canLevelUp));
+        }
         else
             SpawnPickup(position, PickupType.Life);
     }
