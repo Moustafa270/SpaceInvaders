@@ -83,6 +83,10 @@ public partial class Invader : MonoBehaviour
     private float holdBaseX;
     private float shootTimer;
 
+    // Regular-squad hold-until-killed row (assigned by EnemyWaveDirector; shares HoldY).
+    public bool HasHoldRow;
+    public int HoldRowIndex = -1;
+
     // Archetype state
     private int armorStage;
     private bool shieldUp;
@@ -115,6 +119,8 @@ public partial class Invader : MonoBehaviour
         WillDive = false;
         diving = false;
         holding = false;
+        HasHoldRow = false;
+        HoldRowIndex = -1;
         age = 0f;
         animTimer = Random.Range(0f, 0.4f);
         secondFrame = false;
@@ -315,6 +321,7 @@ public partial class Invader : MonoBehaviour
                 pos.y -= spd * dt;
                 pos.x = BaseX + Mathf.Sin(age * SineFrequency + SinePhase) * SineAmplitude;
                 pos.x = Mathf.Clamp(pos.x, -(ManagerRef.HalfWidth - 0.4f), ManagerRef.HalfWidth - 0.4f);
+                if (HasHoldRow && pos.y < HoldY) pos.y = HoldY;
                 break;
 
             case EnemyBehavior.Waypoint:
@@ -346,6 +353,11 @@ public partial class Invader : MonoBehaviour
                     diveDir = (targetPos - pos).normalized;
                     diveSpeed = spd * 1.4f;
                     if (ManagerRef.Audio != null) ManagerRef.Audio.PlayDiveWarn();
+                }
+                else if (HasHoldRow && pos.y < HoldY)
+                {
+                    // Non-diving column members hold on their assigned row until killed.
+                    pos.y = HoldY;
                 }
                 break;
 
@@ -387,6 +399,7 @@ public partial class Invader : MonoBehaviour
 
             default: // Descend
                 pos.y -= spd * dt;
+                if (HasHoldRow && pos.y < HoldY) pos.y = HoldY;
                 break;
         }
 

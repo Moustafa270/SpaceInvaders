@@ -20,14 +20,16 @@ public partial class EnemyWaveDirector
         float span = (count - 1) * spacing;
         float centerX = RandomCenterX(span, 0f);
         float y = manager.TopY + 0.9f;
+        int holdRow = NextFreeHoldRow();
         for (int i = 0; i < count; i++)
         {
             EnemyType type = (i == count / 2) ? EnemyType.Squid : EnemyType.Crab;
             float x = centerX + (i - (count - 1) * 0.5f) * spacing;
             bool isCenter = type == EnemyType.Squid;
-            SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: isCenter ? ShipCatalog.Kestrel : ShipCatalog.Azurite,
+            Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Descend, 1.15f, shipName: isCenter ? ShipCatalog.Kestrel : ShipCatalog.Azurite,
                 archetype: isCenter ? EnemyArchetype.ArmoredElite : EnemyArchetype.Standard,
                 health: isCenter ? (wave == 1 ? 2 : 3) : 1);
+            if (holdRow >= 0) AssignHoldRow(inv, holdRow);
         }
     }
 
@@ -36,9 +38,11 @@ public partial class EnemyWaveDirector
         float centerX = Random.Range(-3f, 3f);
         centerX = Mathf.Clamp(centerX, -(manager.HalfWidth - 3.5f), manager.HalfWidth - 3.5f);
         float leaderY = manager.TopY + 0.8f;
+        int holdRow = NextFreeHoldRow();
 
         Invader leader = SpawnInvader(new Vector3(centerX, leaderY, 0f), EnemyType.Squid, EnemyBehavior.Sine, 1.25f, shipName: ShipCatalog.Kestrel,
             archetype: EnemyArchetype.ArmoredElite, health: 3);
+        if (holdRow >= 0) AssignHoldRow(leader, holdRow);
         leader.SineAmplitude = 0.35f;
         leader.SineFrequency = 0.8f;
         leader.SinePhase = 0f;
@@ -49,6 +53,7 @@ public partial class EnemyWaveDirector
             {
                 Vector3 pos = new(centerX + side * i * 1.05f, leaderY + i * 0.75f, 0f);
                 Invader wing = SpawnInvader(pos, EnemyType.Crab, EnemyBehavior.Sine, 1.25f, shipName: ShipCatalog.Azurite);
+                if (holdRow >= 0) AssignHoldRow(wing, holdRow);
                 wing.SineAmplitude = 0.35f;
                 wing.SineFrequency = 0.8f;
                 wing.SinePhase = 0f;
@@ -64,6 +69,7 @@ public partial class EnemyWaveDirector
         float span = (count - 1) * spacing;
         float centerX = RandomCenterX(span, amp);
         float y = manager.TopY + 0.9f;
+        int holdRow = NextFreeHoldRow();
         for (int i = 0; i < count; i++)
         {
             EnemyType type = (i == count / 2 || i == count / 2 - 1) ? EnemyType.Crab : EnemyType.Octopus;
@@ -71,6 +77,7 @@ public partial class EnemyWaveDirector
             bool shielded = wave >= 4 && Random.value < 0.25f;
             Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.Sine, 1.05f, shipName: ShipCatalog.Starling,
                 archetype: shielded ? EnemyArchetype.Shielded : EnemyArchetype.Standard);
+            if (holdRow >= 0) AssignHoldRow(inv, holdRow);
             inv.SineAmplitude = amp;
             inv.SineFrequency = 1.6f;
             inv.SinePhase = i * 0.6f;
@@ -81,6 +88,7 @@ public partial class EnemyWaveDirector
     {
         int count = Random.Range(4, 7);
         float x = Random.Range(-(manager.HalfWidth - 2f), manager.HalfWidth - 2f);
+        int overflowIndex = 0;
         for (int i = 0; i < count; i++)
         {
             float y = manager.TopY + 0.9f + i * 1.15f;
@@ -93,6 +101,18 @@ public partial class EnemyWaveDirector
                 health: isTailCoward ? 2 : 1);
             inv.WillDive = i == 0;
             inv.DiveTriggerY = 2.2f;
+            // Column leader dives at DiveTriggerY and gets no hold row; every other
+            // member holds on its own row until killed.
+            if (i == 0) continue;
+            if (!TryAssignHoldRow(inv))
+            {
+                // Free rows ran out mid-formation: stack overflow members on distinct
+                // rows just below the last configured row so they still hold on screen.
+                overflowIndex++;
+                inv.HasHoldRow = true;
+                inv.HoldRowIndex = -1;
+                inv.HoldY = HoldRowYs[HoldRowYs.Length - 1] - 0.45f * overflowIndex;
+            }
         }
     }
 

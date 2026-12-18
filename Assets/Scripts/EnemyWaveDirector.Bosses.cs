@@ -53,6 +53,11 @@ public partial class EnemyWaveDirector
     private void SpawnCapital()
     {
         if (capitalRef != null && capitalRef.IsAlive) return;
+        if (CarrierActive)
+        {
+            capitalTimer = 5f;
+            return;
+        }
         if (manager.Ufo != null && manager.Ufo.IsActive)
         {
             capitalTimer = 5f;
@@ -99,6 +104,7 @@ public partial class EnemyWaveDirector
     private void SpawnCarrier()
     {
         if (carrierSpawnedThisWave) return;
+        if (CapitalActive) return;
         carrierSpawnedThisWave = true;
 
         float x = Random.Range(-2f, 2f);

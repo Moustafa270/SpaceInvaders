@@ -47,6 +47,13 @@ public partial class EnemyWaveDirector : MonoBehaviour
     // capital-ship crossing keep their full speed.
     private const float DescentSpeedFactor = 0.7f;
 
+    // Active-count congestion gate for wave 3+ (counts every alive invader).
+    private const int AliveCapFromWave3Plus = 16;
+
+    // Staggered hold rows for regular squads, assigned top-down in this order.
+    // Upper band, clear of the capital crossing at y=3.8; tunable in playtest.
+    private static readonly float[] HoldRowYs = { 2.70f, 2.25f, 1.80f, 1.35f };
+
     public void StartWave(int waveNumber)
     {
         ClearAll();
@@ -135,7 +142,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
         if (waveRunning && queue.Count > 0)
         {
             spawnTimer -= Time.deltaTime;
-            if (spawnTimer <= 0f)
+            if (spawnTimer <= 0f && !IsNextSpawnBlocked())
             {
                 SpawnNext();
                 spawnTimer = Random.Range(1.6f, 3.2f) * Mathf.Max(0.6f, 1f - (wave - 1) * 0.05f);
@@ -218,18 +225,98 @@ public partial class EnemyWaveDirector : MonoBehaviour
 
     private void SpawnNext()
     {
-        FormationKind kind = queue.Dequeue();
-        lastKind = kind;
-        switch (kind)
+        // A Carrier deferred behind an active capital is rotated to the back of the
+        // queue while regular squads keep spawning ahead of it.
+        for (int tries = queue.Count; tries > 0 && queue.Count > 0; tries--)
         {
-            case FormationKind.Vee: SpawnVee(); break;
-            case FormationKind.Sine: SpawnSine(); break;
-            case FormationKind.Dive: SpawnDiveColumn(); break;
-            case FormationKind.Sweep: SpawnSweep(); break;
-            case FormationKind.Hold: SpawnHolders(); break;
-            case FormationKind.Carrier: SpawnCarrier(); break;
-            default: SpawnLine(); break;
+            FormationKind kind = queue.Dequeue();
+            if (kind == FormationKind.Carrier && CapitalActive)
+            {
+                queue.Enqueue(kind);
+                continue;
+            }
+            lastKind = kind;
+            switch (kind)
+            {
+                case FormationKind.Vee: SpawnVee(); break;
+                case FormationKind.Sine: SpawnSine(); break;
+                case FormationKind.Dive: SpawnDiveColumn(); break;
+                case FormationKind.Sweep: SpawnSweep(); break;
+                case FormationKind.Hold: SpawnHolders(); break;
+                case FormationKind.Carrier: SpawnCarrier(); break;
+                default: SpawnLine(); break;
+            }
+            return;
         }
+    }
+
+    private bool CapitalActive => capitalRef != null && capitalRef.IsAlive;
+    private bool CarrierActive => carrierRef != null && carrierRef.IsAlive;
+
+    private static bool FormationNeedsHoldRow(FormationKind kind) =>
+        kind == FormationKind.Line || kind == FormationKind.Vee ||
+        kind == FormationKind.Sine || kind == FormationKind.Dive;
+
+    /// <summary>First free hold-row index (0-based), or -1 if every row is occupied.</summary>
+    private int NextFreeHoldRow()
+    {
+        for (int row = 0; row < HoldRowYs.Length; row++)
+        {
+            bool used = false;
+            for (int i = 0; i < AllInvaders.Count; i++)
+            {
+                Invader inv = AllInvaders[i];
+                if (inv != null && inv.IsAlive && inv.HoldRowIndex == row)
+                {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) return row;
+        }
+        return -1;
+    }
+
+    private static void AssignHoldRow(Invader inv, int rowIndex)
+    {
+        inv.HoldRowIndex = rowIndex;
+        inv.HasHoldRow = true;
+        inv.HoldY = HoldRowYs[rowIndex];
+    }
+
+    private bool TryAssignHoldRow(Invader inv)
+    {
+        int row = NextFreeHoldRow();
+        if (row < 0) return false;
+        AssignHoldRow(inv, row);
+        return true;
+    }
+
+    /// <summary>
+    /// First queued kind that would actually be dispatched: a Carrier at the head is
+    /// skipped while a capital is active (it stays in the queue, not consumed).
+    /// </summary>
+    private bool TryGetEffectiveNextKind(out FormationKind kind)
+    {
+        foreach (FormationKind queued in queue)
+        {
+            if (queued == FormationKind.Carrier && CapitalActive) continue;
+            kind = queued;
+            return true;
+        }
+        kind = default;
+        return false;
+    }
+
+    /// <summary>True while the next formation must wait (empty queue, alive cap, boss deferral, or no hold row).</summary>
+    private bool IsNextSpawnBlocked()
+    {
+        if (queue.Count == 0) return true;
+        if (wave >= 3 && AliveCount >= AliveCapFromWave3Plus) return true;
+        if (!TryGetEffectiveNextKind(out FormationKind kind)) return true; // only a deferred Carrier remains
+        if (kind == FormationKind.Carrier && CapitalActive) return true;
+        if (FormationNeedsHoldRow(kind) && NextFreeHoldRow() < 0) return true;
+        return false;
     }
 
     private Invader SpawnInvader(Vector3 worldPos, EnemyType type, EnemyBehavior behavior, float moveSpeed, string shipName = null,
