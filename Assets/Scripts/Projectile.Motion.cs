@@ -49,14 +49,14 @@ public partial class Projectile
 
     private static Vector2 BaseExtentsFor(ProjectileStyle style)
     {
-        switch (style)
+        return style switch
         {
-            case ProjectileStyle.Pea: return new Vector2(0.06f, 0.22f);
-            case ProjectileStyle.Orb: return new Vector2(0.16f, 0.30f);
-            case ProjectileStyle.Missile: return new Vector2(0.16f, 0.20f);
-            case ProjectileStyle.EggBomb: return new Vector2(0.16f, 0.18f);
-            default: return new Vector2(0.07f, 0.34f);
-        }
+            ProjectileStyle.Pea => new Vector2(0.06f, 0.22f),
+            ProjectileStyle.Orb => new Vector2(0.16f, 0.30f),
+            ProjectileStyle.Missile => new Vector2(0.16f, 0.20f),
+            ProjectileStyle.EggBomb => new Vector2(0.16f, 0.18f),
+            _ => new Vector2(0.07f, 0.34f),
+        };
     }
 
     private Vector2 ComputeAcceleration(float stepAge)

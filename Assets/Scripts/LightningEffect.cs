@@ -90,7 +90,7 @@ public class LightningEffect : MonoBehaviour
             int segments = Mathf.Max(2, Mathf.CeilToInt(dist / 0.45f));
             Vector3 dir = dist > 0.001f ? (b - a) / dist : Vector3.up;
             Vector3 perp = new(-dir.y, dir.x, 0f);
-            for (int j = (i == 0 ? 0 : 1); j <= segments; j++)
+            for (int j = i == 0 ? 0 : 1; j <= segments; j++)
             {
                 float t = (float)j / segments;
                 Vector3 p = Vector3.Lerp(a, b, t);

@@ -91,7 +91,7 @@ public partial class EnemyWaveDirector
             Invader inv = SpawnInvader(new Vector3(x, y, 0f), type, EnemyBehavior.DiveColumn, 1.35f, shipName: ship,
                 archetype: isTailCoward ? EnemyArchetype.Coward : EnemyArchetype.Standard,
                 health: isTailCoward ? 2 : 1);
-            inv.WillDive = (i == 0);
+            inv.WillDive = i == 0;
             inv.DiveTriggerY = 2.2f;
         }
     }

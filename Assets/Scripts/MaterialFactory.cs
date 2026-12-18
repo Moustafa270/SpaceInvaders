@@ -15,7 +15,7 @@ public static class MaterialFactory
     public static Material Emissive(Color color, float intensity = 1.4f, float smoothness = 0.35f)
     {
         Color32 c32 = color;
-        int key = (c32.r) | (c32.g << 8) | (c32.b << 16) | ((int)(intensity * 20f) << 24);
+        int key = c32.r | (c32.g << 8) | (c32.b << 16) | ((int)(intensity * 20f) << 24);
         if (Cache.TryGetValue(key, out Material existing))
         {
             // Editor may run with domain-reload off: cached materials from a
