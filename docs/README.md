@@ -7,14 +7,49 @@ with a carrier boss and capital mothership.
 > Written against the code as-is. When behaviour changes, update the owning
 > doc in the same commit.
 
-## Running
+## Installation
 
-1. Open `SpaceInvaders/` in Unity 6000.7.0f1.
-2. Open `Assets/Scenes/SampleScene.unity` (only scene).
-3. Press **Play** (Edit mode intentionally shows bare roots).
+**Prerequisites:** Git with [Git LFS](https://git-lfs.com) installed *before*
+cloning (Windows: Git for Windows bundles it; enable the Git LFS component,
+then run `git lfs install` once), and Unity **6000.7.0f1** via Unity Hub.
 
-> Fresh clones lack the gitignored model packs (licensing) and fall back to
-> primitive models — see [rendering-and-assets.md](rendering-and-assets.md).
+1. Clone the repo (**don’t download the GitHub ZIP** — ZIPs exclude LFS
+   objects, so the 65 LFS files (PNG/OGG textures/audio, ~10 MB) would arrive
+   as pointer text):
+
+   ```sh
+   git clone https://github.com/forge34/SpaceInvaders.git
+   ```
+
+   Already cloned without LFS? `git lfs install && git lfs pull` fixes it.
+2. Open `SpaceInvaders/` in Unity 6000.7.0f1 and let the first import finish
+   (the embedded packages under `Packages/` ship with the repo).
+3. Open `Assets/Scenes/SampleScene.unity` and press **Play** — Edit mode
+   intentionally shows bare roots. That’s the whole install; the game runs.
+
+**Optional: full ship models.** Fresh clones fall back to primitive-built
+ships by design (the packs are gitignored for licensing — see
+[rendering-and-assets.md](rendering-and-assets.md)). To restore the real
+models, install from the Asset Store into the gitignored folders (don’t
+commit them):
+
+- [Jackpot Sci-Fi Ship Pack](https://assetstore.unity.com/packages/3d/vehicles/space/jackpot-sci-fi-ship-pack-421608)
+  → `Assets/JackpotAssets/`. The committed prefabs reference the pack’s own
+  GUIDs, so enemy/boss models appear automatically.
+- [SPARROW Fighter Spacecraft](https://assetstore.unity.com/packages/3d/vehicles/space/sparrow-fighter-spacecraft-224336)
+  → `Assets/Sparrow_Fighter/`. Note: the committed player prefab references a
+  locally cloned mesh asset, so on a fresh clone the player ship may keep the
+  primitive fallback even with the pack installed (enemies are unaffected).
+
+Kenney planets/particles/sounds are already committed under `Assets/Resources/`
+(given LFS was pulled) — nothing to install.
+
+**Build:** `File > Build Settings` — `SampleScene` is already the only
+enabled scene and PC is the only quality level.
+
+**Troubleshooting:** primitive ships on a fresh clone, tiny text-file
+PNGs/OGGs (LFS pointers), and empty Edit mode are all expected — see
+[tuning-and-debugging.md](tuning-and-debugging.md).
 
 ## Controls
 
