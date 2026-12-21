@@ -183,4 +183,4 @@ Step by step:
 | Kenney Space Kit (CC0) | In `Downloads/`, **not imported** | Future candidate: flat-shaded craft_*/meteor/turret models |
 | PolyAnarchy / SF_Fighter / USS-Virginia | Removed in cleanup | Were unused future candidates; deleted to free local disk |
 
-Full sourcing log with specs per slot: `Assets/Models/ASSET_SHOPPING_LIST.md`.
+Used-assets list (source links + in-repo link per asset): `Assets/Models/ASSET_SHOPPING_LIST.md`.

@@ -42,7 +42,7 @@ Ironhold carrier boss and a giant Jackpot-capital mothership.
 | `Assets/Resources/Planets/` | Kenney planet sprite PNGs (background) |
 | `Assets/Resources/Ships/` | Prepared ship prefabs (incl. Ironhold carrier + Meridian/Sovereign motherships) |
 | `Assets/Shaders/NeonFresnel.shader` | Custom fresnel-rim shader for the neon primitives |
-| `Assets/Models/ASSET_SHOPPING_LIST.md` | Asset sourcing log + model slot specs |
+| `Assets/Models/ASSET_SHOPPING_LIST.md` | Used-assets list with source links + in-repo links per asset |
 | `ProjectSettings/` | Unity project settings (enter-play-mode options matter — see debugging doc) |
 
 Gitignored local packs (present in `Assets/` on the dev machine, **not** in
