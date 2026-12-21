@@ -8,7 +8,7 @@ Annotated tags, chronological (`git tag -a`, pushed with `main`).
 | `v1.1-scrolling` | Parallax scrolling + 7 formation squads replace the static grid |
 | `v1.2-no-shields` | Destructible shield walls removed entirely |
 | `v1.3-planets` | Kenney planet sprites (CC0) as drifting background |
-| `v1.4-carrier` | R35 carrier elite launching dive minis; asset-prep pipeline established |
+| `v1.4-carrier` | Carrier elite launching dive minis; asset-prep pipeline established |
 | `v1.4.1-replay-fix` | Restart-after-death freeze fixed |
 | `v1.5-lighting` | ACES/bloom/vignette, key/fill/rim lights, SpaceSky, fresnel shader |
 | `v1.6-pickups` | Life/weapon pickups; shot levels 1–5, death resets level to 1 |
@@ -16,8 +16,8 @@ Annotated tags, chronological (`git tag -a`, pushed with `main`).
 | `v1.7.1-pickup-rates` | Drop chance 10%→20%, weapon share 60%→75% |
 | `v1.8-lightning` | Chain-lightning hitscan weapon |
 | `v1.8-jackpot-ships` | Jackpot ships per formation (fallback-safe) |
-| `v1.9-corvette` | F3 Corvette capital crosser, 4 colour variants |
-| `v1.9.1-corvette-drop` | Corvette guaranteed-drop fix |
+| `v1.9-corvette` | Capital crosser boss, 4 colour variants |
+| `v1.9.1-corvette-drop` | Capital guaranteed-drop fix |
 | `v1.9.2-load-fix` | Capital preload + shader warmup + prefab cache (per-spawn freeze gone) |
 | `v1.10-flow` | Instant wave transitions, descent ×0.7, softer wave scaling |
 | `v1.11-docs` | This documentation set |

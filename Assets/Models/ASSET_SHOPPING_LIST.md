@@ -47,7 +47,7 @@ PBR maps downscaled to 1024² PNGs:
 - **Planets 1.0** — [kenney.nl/assets/planets](https://kenney.nl/assets/planets).
   All 10 (`planet00.png`–`planet09.png`) in
   [`Assets/Resources/Planets/`](../Resources/Planets/), random texture per
-  wrap via [`Starfield.cs`](../Scripts/Starfield.cs). Pack `Parts/` overlays unused.
+  wrap via [`Starfield.cs`](../Scripts/Starfield.cs).
 - **Particle Pack** — [kenney.nl/assets/particle-pack](https://kenney.nl/assets/particle-pack).
   15 sprites in [`Assets/Resources/FX/`](../Resources/FX/), loaded by
   [`FxTextures.cs`](../Scripts/FxTextures.cs): `fire_01`, `spark_01`,

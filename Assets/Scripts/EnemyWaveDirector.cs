@@ -194,7 +194,7 @@ public partial class EnemyWaveDirector : MonoBehaviour
             }
         }
 
-        // F3 Corvette capital ship: periodic hostile crossing at the top.
+        // Capital ship: periodic hostile crossing at the top.
         if (capitalRef == null)
         {
             capitalTimer -= Time.deltaTime;

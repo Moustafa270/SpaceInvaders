@@ -9,8 +9,8 @@ Post-processing (`GameVolumeProfile`, on camera
 `UniversalAdditionalCameraData`): ACES tonemapping, contrast +8 /
 saturation +5, bloom (threshold 1.1, intensity/scatter 0.7), vignette 0.38,
 film grain 0.12. Only HDR emissives bloom; unlit sprites are graded
-tonemapping-side only (planets visibly mute under ACES — intended). The
-Mobile RP asset is unused; builds inherit the editor's quality level.
+tonemapping-side only (planets visibly mute under ACES — intended). PC is
+the only quality level.
 
 ## Lighting
 
@@ -95,5 +95,3 @@ Pack inventory (details + links: `Assets/Models/ASSET_SHOPPING_LIST.md`):
 | Kenney Planets (CC0) | 10 PNGs in `Resources/Planets/` | Background planets |
 | Kenney Particle Pack (CC0) | 15-sprite subset in `Resources/FX/` | Explosion/muzzle/trail/halo sprites |
 | Kenney Sci-Fi Sounds (CC0) | 31 clips in `Resources/Audio/SFX/` | SFX variant pools |
-| Dropship R35 / F3 Corvette | Retired, removed | Former bosses, replaced by Jackpot capitals |
-| Kenney Space Kit (CC0) | In `Downloads/`, not imported | Unused future candidate |

@@ -116,4 +116,5 @@ Deliberate and load-bearing — don't "fix" it with colliders.
 | `Assets/Settings/SpaceSky.mat` | Dark sky for ambient/reflections |
 | `ProjectSettings/EditorSettings.asset` | Enter Play Mode: **domain reload disabled** (see debugging doc) |
 
-Template leftovers (`Mobile_RPAsset`, `DefaultVolumeProfile`) are unused.
+`SampleSceneProfile.asset` is the PC RP asset's default volume profile;
+`DefaultVolumeProfile.asset` is referenced by URP global settings.
