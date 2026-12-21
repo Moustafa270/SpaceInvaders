@@ -66,7 +66,5 @@ PBR maps downscaled to 1024² PNGs:
 - Never commit a raw Asset Store pack — only prepared derivatives under
   `Assets/Resources/`. Full prep pipeline:
   [rendering-and-assets.md](../../docs/rendering-and-assets.md).
-- New assets: verify licence, record source URL + licence here; CC-BY also
-  needs an in-game credit.
 - Bullets/bombs/shields/explosions stay emissive primitives under the FX
   sprites — models read worse at this size.
