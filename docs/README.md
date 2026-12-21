@@ -1,80 +1,66 @@
 # Space Invaders — Developer Documentation
 
-A 3D-in-2D arcade shooter built in Unity 6000.7 (URP): classic Space Invaders
-movement and shooting on a flat 2D plane, rendered with real 3D models,
-cinematic lighting, and a scrolling parallax background. Waves of enemy
-formations descend from the top; you shoot them down, catch falling pickups
-(extra lives, six weapon types), and survive escalating waves featuring an
-Ironhold carrier boss and a giant Jackpot-capital mothership.
+3D-in-2D arcade shooter (Unity 6000.7, URP): manual XY-plane movement and
+AABB collisions, real 3D models over a parallax background, endless waves
+with a carrier boss and capital mothership.
 
-> **These docs describe the code as it is today.** Every statistic was checked
-> against the sources at the time of writing. When you change behaviour,
-> update the matching doc in the same commit (see the maintenance convention
-> at the bottom).
+> Written against the code as-is. When behaviour changes, update the owning
+> doc in the same commit.
 
-## Running the game
+## Running
 
-1. Open the project (`SpaceInvaders/`) in Unity 6000.7.0f1.
-2. Open `Assets/Scenes/SampleScene.unity` (the only scene; it's in Build Settings).
-3. Press **Play**. There is no build step for the editor loop.
+1. Open `SpaceInvaders/` in Unity 6000.7.0f1.
+2. Open `Assets/Scenes/SampleScene.unity` (only scene).
+3. Press **Play** (Edit mode intentionally shows bare roots).
 
-> **First-time clones:** several model packs are gitignored for licensing
-> reasons (see [rendering-and-assets.md](rendering-and-assets.md)). The game
-> runs without them — code falls back to primitive-built models. You'll see
-> the carrier/mothership bosses and Jackpot ships only if the pack is present locally.
+> Fresh clones lack the gitignored model packs (licensing) and fall back to
+> primitive models — see [rendering-and-assets.md](rendering-and-assets.md).
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| `A` / `D`, `←` / `→`, or left stick | Move along the bottom rail |
-| `Space`, gamepad `South` button, or mouse click | Fire current weapon |
-| `Esc` or `P` | Pause / resume |
-| `R` | Restart run immediately |
+| `A`/`D`, `←`/`→`, left stick | Move on the rail |
+| `Space`, gamepad South, mouse | Fire (Laser is hold-to-fire) |
+| `Esc`/`P` | Pause / resume |
+| `R` | Restart run |
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `Assets/Scripts/` | All gameplay code (36 C# files, ~4,700 lines; the large classes are split into topic partials, e.g. `GameManager.Pools.cs`, plus shared helpers `ObjectPool.cs` / `GameMath.cs` / `ShipModelBuilder.cs`) — see [architecture.md](architecture.md) |
-| `Assets/Scenes/SampleScene.unity` | The whole game scene (roots only; most objects are built at runtime) |
-| `Assets/Settings/` | URP pipeline assets, `GameVolumeProfile`, `SpaceSky` |
-| `Assets/Resources/Planets/` | Kenney planet sprite PNGs (background) |
-| `Assets/Resources/Ships/` | Prepared ship prefabs (incl. Ironhold carrier + Meridian/Sovereign motherships) |
-| `Assets/Shaders/NeonFresnel.shader` | Custom fresnel-rim shader for the neon primitives |
-| `Assets/Models/ASSET_SHOPPING_LIST.md` | Used-assets list with source links + in-repo links per asset |
-| `ProjectSettings/` | Unity project settings (enter-play-mode options matter — see debugging doc) |
+| `Assets/Scripts/` | All gameplay code; large classes split into topic partials — see [architecture.md](architecture.md) |
+| `Assets/Scenes/SampleScene.unity` | Scene roots only; most objects built at runtime |
+| `Assets/Settings/` | URP assets, `GameVolumeProfile`, `SpaceSky` |
+| `Assets/Resources/Ships/` | Prepared ship prefabs (incl. bosses) |
+| `Assets/Resources/Planets/`, `FX/`, `Audio/SFX/` | Kenney planets, particle sprites, SFX clips |
+| `Assets/Shaders/NeonFresnel.shader` | Rim shader for primitives |
+| `Assets/Models/ASSET_SHOPPING_LIST.md` | Used assets only, with source + in-repo links |
 
-Gitignored local packs (present in `Assets/` on the dev machine, **not** in
-the repo): `JackpotAssets/`, `Sparrow_Fighter/`. The Kenney Space Kit sits
-in `Downloads/` and has not been imported.
+Gitignored on the dev machine, not in the repo: `JackpotAssets/`, `Sparrow_Fighter/`.
 
 ## Documentation map
 
 | File | Contents |
 |---|---|
-| [architecture.md](architecture.md) | Scene map, class responsibilities, dependency flow, lifecycles, pooling, the manual-AABB collision model |
-| [gameplay.md](gameplay.md) | Game loop/state flow, waves & formations, enemy behaviors, weapons & pickups, scoring/lives, input, HUD |
-| [rendering-and-assets.md](rendering-and-assets.md) | URP setup, lighting rig, post-processing, fresnel shader, starfield/planets, and the end-to-end asset-prep pipeline with fallbacks |
-| [tuning-and-debugging.md](tuning-and-debugging.md) | Registry of tuning constants, verification recipes, and the pitfalls this codebase teaches the hard way |
-| [history.md](history.md) | Release timeline (git tags) and the branching/release workflow |
+| [architecture.md](architecture.md) | Scene/classes, lifecycles, pooling, collision model |
+| [gameplay.md](gameplay.md) | Run flow, waves/formations, archetypes, weapons, pickups, scoring, HUD |
+| [rendering-and-assets.md](rendering-and-assets.md) | URP/lighting/post, background/FX, asset-prep pipeline |
+| [tuning-and-debugging.md](tuning-and-debugging.md) | Tuning constants + debugging pitfalls |
+| [history.md](history.md) | Release tags + branch/tag workflow |
 
-## "Where do I change X?"
+## Where do I change X?
 
-- **Enemy speed / spawn pacing** → `EnemyWaveDirector` (`DescentSpeedFactor`, `SpeedScale`, spawn gaps)
-- **A weapon's damage/cooldown** → the `Fire*` methods in `PlayerController`
-- **Drop rates** → `PickupDropChance` / `WeaponDropShare` in `EnemyWaveDirector`
-- **Carrier/capital boss tuning** → `SpawnCarrier` / `SpawnCapital` in `EnemyWaveDirector`
-- **Lighting/post look** → `Assets/Settings/GameVolumeProfile.asset`, lights in the scene, fresnel constants in `MaterialFactory.Fresnel`
-- **A ship's on-screen size** → its prepared prefab scale in `Assets/Resources/Ships/`
-- **Score/lives/extra-life threshold** → `GameManager` (`ExtraLifeAt`, `lives` handling)
+- Enemy speed/pacing → `EnemyWaveDirector` (`DescentSpeedFactor`, `SpeedScale`, spawn gaps)
+- Weapon damage/cooldown → `Fire*` methods in `PlayerController` (+ `WeaponInfo.StatsFor`)
+- Drop rates → `PickupDropChance` / `WeaponDropShare` in `EnemyWaveDirector`
+- Boss tuning → `SpawnCarrier` / `SpawnCapital` in `EnemyWaveDirector`
+- Lighting/post → `GameVolumeProfile.asset`, scene lights, `MaterialFactory.Fresnel`
+- Ship size → prepared prefab scale in `Assets/Resources/Ships/`
+- Score/lives → `GameManager` (`ExtraLifeAt`, `lives`)
 
 ## Conventions
 
-- **Branch → commits → merge to `main` → tag → push → delete branch.** Tags are
-  the release markers (`v1.0-playable` … `v1.10-flow`, see [history.md](history.md)).
-- **Commit `.meta` files with their assets.** Never commit `Library/`, `Temp/`,
-  logs, or the gitignored asset packs (binary assets are covered by Git LFS).
-- **Docs ride along:** a behaviour change without a doc update is an
-  unfinished change. One-line factual corrections to tuning numbers are enough;
-  restructure docs only when the architecture actually changes.
+- Branch → commits → merge to `main` → annotated tag → push → delete branch (see [history.md](history.md)).
+- Commit `.meta` files with their assets. Never commit `Library/`, `Temp/`, logs, or gitignored packs (binaries use Git LFS).
+- Docs ride along: behaviour change without a doc update is unfinished. Factual one-liners suffice; restructure only when architecture changes.
